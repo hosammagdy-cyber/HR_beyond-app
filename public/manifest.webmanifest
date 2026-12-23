@@ -1,0 +1,13 @@
+{
+  "name": "Beyond — HRMgr Unified Platform",
+  "short_name": "Beyond HR",
+  "description": "Standalone unified HR platform sharing the live HRMgr Supabase database.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f2f6f5",
+  "theme_color": "#0b6e5f",
+  "lang": "ar",
+  "dir": "rtl"
+}
