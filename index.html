@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ar" dir="rtl" data-theme="light">
+<html lang="en" dir="ltr" data-theme="light">
 <head>
 <script>window.__NATIVE_FETCH__ = window.fetch.bind(window);</script>
 <meta charset="utf-8">
@@ -5482,6 +5482,65 @@ html[dir="rtl"] #mx360Sheet { animation-name: mx360InRtl; }
 }
 </style>
 
+
+<style id="maxhrmAuthCleanCSS">
+/* Clean, Minimalist Executive Login / Sign-Up Card (v4.3) */
+#authWrap{
+  padding:20px !important;
+  align-items:center !important;
+  justify-content:center !important;
+}
+#authWrap .auth-shell{
+  display:block !important;
+  max-width:440px !important;
+  width:100% !important;
+  margin:0 auto !important;
+  grid-template-columns:1fr !important;
+  border-radius:20px !important;
+  overflow:hidden !important;
+  background:var(--card) !important;
+  border:1px solid var(--line) !important;
+  box-shadow:0 20px 50px rgba(15,23,42,.12) !important;
+}
+#authWrap .auth-hero{ display:none !important; }
+#authWrap .auth-form{ padding:26px 24px 24px !important; }
+#authWrap .auth-top-ctrl{ margin-bottom:14px !important; }
+#authSafeBadge{ display:none !important; }
+.mx-auth-brand{
+  display:flex;align-items:center;gap:11px;margin-bottom:18px;
+}
+.mx-auth-brand .brand-mark{
+  width:40px;height:40px;border-radius:12px;background:#0f172a;color:#fff;
+  display:flex;align-items:center;justify-content:center;
+  font-family:Inter,Arial,sans-serif;font-weight:800;font-size:13px;letter-spacing:-0.4px;flex-shrink:0;
+}
+.mx-auth-brand .brand-mark span{color:#fbbf24}
+.mx-auth-brand h3{margin:0;font-size:20px;font-weight:800;letter-spacing:-.02em;color:var(--ink)}
+.mx-auth-brand small{display:block;font-size:11.5px;color:var(--muted);font-weight:600}
+.mx-auth-tabs{
+  display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:4px;
+  background:var(--surface-2);border:1px solid var(--line);border-radius:12px;margin-bottom:16px;
+}
+.mx-auth-tab{
+  border:0;background:transparent;color:var(--muted);font-weight:700;font-size:13px;
+  padding:9px 10px;border-radius:9px;cursor:pointer;font-family:inherit;transition:all .15s ease;
+}
+.mx-auth-tab.active{
+  background:var(--card);color:var(--ink);box-shadow:0 2px 6px rgba(15,23,42,.08);
+}
+.mx-auth-note{
+  font-size:11.5px;color:var(--muted);background:var(--surface-2);
+  border:1px solid var(--line);border-radius:10px;padding:9px 11px;margin:10px 0 8px;line-height:1.5;
+}
+.mx-auth-ok{
+  font-size:12.5px;color:#15803d;background:rgba(22,163,74,.1);
+  border:1px solid rgba(22,163,74,.28);border-radius:10px;padding:10px 12px;margin:8px 0;line-height:1.55;font-weight:600;
+}
+#signupForm{display:none;flex-direction:column;gap:4px}
+#signupForm.open{display:flex}
+#loginForm.hidden{display:none !important}
+</style>
+
 </head>
 <body>
 <div id="hxmSplash" data-step="1" aria-label="HXM Brand Opening Animation">
@@ -5608,7 +5667,7 @@ html[dir="rtl"] #mx360Sheet { animation-name: mx360InRtl; }
     </div>
     <div id="sideNav"></div>
     <div style="margin-top:auto;padding-top:12px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:6px">
-      <div id="mxBuildTag" style="text-align:center;font-size:10px;color:var(--muted);font-weight:700;letter-spacing:.4px;opacity:.75">MaxHRM v4.2 · 360°</div>
+      <div id="mxBuildTag" style="text-align:center;font-size:10px;color:var(--muted);font-weight:700;letter-spacing:.4px;opacity:.75">MaxHRM v4.3 · 360°</div>
       <button id="outBtn" class="btn full" type="button"></button>
     </div>
   </aside>
@@ -5882,7 +5941,7 @@ html[dir="rtl"] #mx360Sheet { animation-name: mx360InRtl; }
      --------------------------------------------------------------- */
   // Zero  keys in browser — all calls go through same-origin /api/* Cloudflare Pages Functions
   let sb = null;
-  let lang = 'ar';
+  let lang = 'en';
   let theme = 'light';
   let mode = 'demo';
   let curScreen = 'home';
@@ -6075,13 +6134,13 @@ html[dir="rtl"] #mx360Sheet { animation-name: mx360InRtl; }
       ['🚗', t('Fleet Showcase','كروت السيارات'), t('Kuwait plate & IVMS','لوحة الكويت ورادار IVMS')],
       ['🔒', t('Zero  Changes','بدون لمس '), t('Secure enterprise access','بوابة دخول مؤسسية آمنة')]
     ].map(([ico,h,p])=>`<div><b>${ico} ${h}</b><span style="opacity:.82">${p}</span></div>`).join('');
-    document.getElementById('authSafeBadge').textContent = t('✓  Untouched','✓ نسخة  محفوظة بالكامل');
+    document.getElementById('authSafeBadge').textContent = '';
     document.getElementById('authFormTitle').textContent = t('Welcome to MaxHRM','مرحباً بك في MaxHRM');
     document.getElementById('authFormSub').textContent = t(
       'Sign in with your corporate account to access the MaxHRM workspace.',
       'سجّل الدخول بحسابك المؤسسي للوصول إلى منصة إدارة الموارد البشرية والعمليات.'
     );
-    document.getElementById('loginBtn').textContent = t('Sign In (Live  Data)','تسجيل الدخول (بياناتك الحية)');
+    document.getElementById('loginBtn').textContent = t('Sign In','تسجيل الدخول');
     // App Shell
     document.getElementById('langBtn').textContent = nextLang;
     document.getElementById('themeBtn').textContent = thIco;
@@ -11793,6 +11852,187 @@ html[dir="rtl"] #mx360Sheet { animation-name: mx360InRtl; }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountButtons);
   else mountButtons();
   setTimeout(mountButtons, 800);
+})();
+</script>
+
+
+<script id="maxhrmAuthCleanJS">
+(function(){
+  if (window.__MAXHRM_AUTH_CLEAN_LOADED__) return;
+  window.__MAXHRM_AUTH_CLEAN_LOADED__ = true;
+
+  const isEn = () => (document.documentElement.lang || 'en').toLowerCase().startsWith('en');
+  const tt = (en, ar) => isEn() ? en : ar;
+  const PENDING_KEY = 'maxhrm_pending_accounts_v1';
+
+  function getPending(){
+    try { return JSON.parse(localStorage.getItem(PENDING_KEY) || '[]'); } catch(e){ return []; }
+  }
+  function savePending(list){
+    try { localStorage.setItem(PENDING_KEY, JSON.stringify(list)); } catch(e){}
+  }
+
+  function enhanceAuth(){
+    const formBox = document.querySelector('#authWrap .auth-form');
+    const loginForm = document.getElementById('loginForm');
+    if (!formBox || !loginForm || document.getElementById('mxAuthTabs')) return;
+
+    // 1. Insert sleek brand header above form title
+    const topCtrl = formBox.querySelector('.auth-top-ctrl');
+    const brand = document.createElement('div');
+    brand.className = 'mx-auth-brand';
+    brand.innerHTML = `<div class="brand-mark">H<span>x</span>M</div><div><h3>MaxHRM</h3><small id="mxAuthTag">${tt('HR & Operations Portal','بوابة الموارد البشرية والعمليات')}</small></div>`;
+    if (topCtrl && topCtrl.nextSibling) formBox.insertBefore(brand, topCtrl.nextSibling);
+    else formBox.insertBefore(brand, formBox.firstChild);
+
+    // 2. Insert 2-tab switcher (Sign In | Create Account)
+    const tabs = document.createElement('div');
+    tabs.id = 'mxAuthTabs';
+    tabs.className = 'mx-auth-tabs';
+    tabs.innerHTML = `
+      <button type="button" class="mx-auth-tab active" id="mxTabSignIn">${tt('Sign In','تسجيل الدخول')}</button>
+      <button type="button" class="mx-auth-tab" id="mxTabSignUp">${tt('Create Account','إنشاء حساب')}</button>
+    `;
+    formBox.insertBefore(tabs, loginForm);
+
+    // 3. Build Create Account (Pending Owner Approval) form
+    const sf = document.createElement('form');
+    sf.id = 'signupForm';
+    sf.autocomplete = 'on';
+    sf.innerHTML = `
+      <label class="field" id="mxSuNameLbl" for="mxSuName" style="margin-top:4px">${tt('Full Name','الاسم الكامل')}</label>
+      <input id="mxSuName" class="in" type="text" required placeholder="${tt('Your full name','الاسم الثلاثي أو الكامل')}">
+      <label class="field" id="mxSuNoLbl" for="mxSuNo">${tt('Employee # (Optional)','الرقم الوظيفي (اختياري)')}</label>
+      <input id="mxSuNo" class="in" type="text" inputmode="numeric" placeholder="e.g. 3083">
+      <label class="field" id="mxSuEmailLbl" for="mxSuEmail">${tt('Work Email','البريد الإلكتروني')}</label>
+      <input id="mxSuEmail" class="in" type="email" autocomplete="email" required placeholder="name@company.com">
+      <label class="field" id="mxSuPwLbl" for="mxSuPw">${tt('Password','كلمة المرور')}</label>
+      <input id="mxSuPw" class="in" type="password" autocomplete="new-password" minlength="6" required placeholder="••••••••">
+      <label class="field" id="mxSuPw2Lbl" for="mxSuPw2">${tt('Confirm Password','تأكيد كلمة المرور')}</label>
+      <input id="mxSuPw2" class="in" type="password" autocomplete="new-password" minlength="6" required placeholder="••••••••">
+      <div class="mx-auth-note" id="mxSuNote">🔒 ${tt('New accounts require Owner approval before access is granted.','الحسابات الجديدة تتطلب موافقة المالك قبل تفعيل الدخول.')}</div>
+      <div id="mxSuMsg" role="alert" style="font-size:12.5px;min-height:18px;margin:4px 0"></div>
+      <button id="mxSuBtn" class="btn pri full" type="submit">${tt('Request Account','إرسال طلب إنشاء الحساب')}</button>
+    `;
+    loginForm.parentNode.insertBefore(sf, loginForm.nextSibling);
+
+    const tabIn = document.getElementById('mxTabSignIn');
+    const tabUp = document.getElementById('mxTabSignUp');
+    const formTitle = document.getElementById('authFormTitle');
+    const formSub = document.getElementById('authFormSub');
+    if (formTitle) formTitle.style.display = 'none';
+    if (formSub) formSub.style.display = 'none';
+
+    function setMode(mode){
+      if (mode === 'signup'){
+        tabUp.classList.add('active'); tabIn.classList.remove('active');
+        loginForm.classList.add('hidden'); sf.classList.add('open');
+      } else {
+        tabIn.classList.add('active'); tabUp.classList.remove('active');
+        loginForm.classList.remove('hidden'); sf.classList.remove('open');
+      }
+    }
+    tabIn.addEventListener('click', () => setMode('signin'));
+    tabUp.addEventListener('click', () => setMode('signup'));
+
+    // 4. Clean up submit button copy
+    function syncLabels(){
+      const lb = document.getElementById('loginBtn');
+      if (lb && !lb.disabled) lb.textContent = tt('Sign In','تسجيل الدخول');
+      const at = document.getElementById('mxAuthTag');
+      if (at) at.textContent = tt('HR & Operations Portal','بوابة الموارد البشرية والعمليات');
+      if (tabIn) tabIn.textContent = tt('Sign In','تسجيل الدخول');
+      if (tabUp) tabUp.textContent = tt('Create Account','إنشاء حساب');
+      const map = [
+        ['mxSuNameLbl','Full Name','الاسم الكامل'],
+        ['mxSuNoLbl','Employee # (Optional)','الرقم الوظيفي (اختياري)'],
+        ['mxSuEmailLbl','Work Email','البريد الإلكتروني'],
+        ['mxSuPwLbl','Password','كلمة المرور'],
+        ['mxSuPw2Lbl','Confirm Password','تأكيد كلمة المرور'],
+        ['mxSuBtn','Request Account','إرسال طلب إنشاء الحساب']
+      ];
+      map.forEach(([id,en,ar]) => { const el = document.getElementById(id); if (el) el.textContent = tt(en,ar); });
+      const sn = document.getElementById('mxSuNote');
+      if (sn) sn.textContent = '🔒 ' + tt('New accounts require Owner approval before access is granted.','الحسابات الجديدة تتطلب موافقة المالك قبل تفعيل الدخول.');
+    }
+    syncLabels();
+    new MutationObserver(syncLabels).observe(document.documentElement, {attributes:true, attributeFilter:['lang','dir']});
+
+    // 5. Handle Sign-Up submission (Safe public Supabase signup with pending_approval metadata OR preview storage)
+    sf.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const name = (document.getElementById('mxSuName')?.value || '').trim();
+      const empNo = (document.getElementById('mxSuNo')?.value || '').trim();
+      const email = (document.getElementById('mxSuEmail')?.value || '').trim().toLowerCase();
+      const pw = document.getElementById('mxSuPw')?.value || '';
+      const pw2 = document.getElementById('mxSuPw2')?.value || '';
+      const msg = document.getElementById('mxSuMsg');
+      const btn = document.getElementById('mxSuBtn');
+      if (!name || !email || pw.length < 6){
+        msg.className = ''; msg.style.color = 'var(--bad-ink)';
+        msg.textContent = tt('Please complete all required fields (password 6+ chars).','يرجى إكمال الحقول المطلوبة (كلمة المرور 6 أحرف على الأقل).');
+        return;
+      }
+      if (pw !== pw2){
+        msg.className = ''; msg.style.color = 'var(--bad-ink)';
+        msg.textContent = tt('Passwords do not match.','كلمتا المرور غير متطابقتين.');
+        return;
+      }
+      btn.disabled = true;
+      btn.textContent = tt('Submitting…','جاري الإرسال…');
+
+      try {
+        const cfg = window.MAXHRM_LIVE_CONFIG || window.BEYOND_LIVE_CONFIG;
+        const nfetch = window.__NATIVE_FETCH__ || window.fetch.bind(window);
+        if (cfg && cfg.url && cfg.publishableKey && /^https:\/\//.test(cfg.url)){
+          const resp = await nfetch(`${cfg.url.replace(/\/$/,'')}/auth/v1/signup`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'apikey': cfg.publishableKey
+            },
+            body: JSON.stringify({
+              email,
+              password: pw,
+              data: {
+                full_name: name,
+                emp_no: empNo,
+                approval_status: 'pending_approval',
+                approved: false,
+                requested_at: new Date().toISOString()
+              }
+            })
+          });
+          const data = await resp.json().catch(() => ({}));
+          if (!resp.ok){
+            throw new Error(data.msg || data.error_description || data.error || tt('Could not submit request.','تعذر إرسال الطلب.'));
+          }
+        }
+        // Record locally so Owner sees pending request metadata cleanly in UI too
+        const pend = getPending().filter(x => x.email !== email);
+        pend.unshift({ name, empNo, email, status: 'pending_approval', at: new Date().toISOString().slice(0,16).replace('T',' ') });
+        savePending(pend);
+
+        msg.className = 'mx-auth-ok';
+        msg.style.color = '';
+        msg.textContent = tt(
+          'Request submitted! Your account is now pending Owner approval. You will be able to sign in once approved.',
+          'تم إرسال طلبك بنجاح! حسابك الآن بانتظار موافقة المالك، ويمكنك تسجيل الدخول فور الاعتماد.'
+        );
+        sf.reset();
+      } catch (err) {
+        msg.className = ''; msg.style.color = 'var(--bad-ink)';
+        msg.textContent = String(err && err.message ? err.message : tt('Could not submit request.','تعذر إرسال الطلب.'));
+      } finally {
+        btn.disabled = false;
+        btn.textContent = tt('Request Account','إرسال طلب إنشاء الحساب');
+      }
+    });
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', enhanceAuth);
+  else enhanceAuth();
+  setTimeout(enhanceAuth, 400);
 })();
 </script>
 
