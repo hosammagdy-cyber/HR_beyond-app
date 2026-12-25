@@ -5608,6 +5608,7 @@ html[dir="rtl"] #mx360Sheet { animation-name: mx360InRtl; }
     </div>
     <div id="sideNav"></div>
     <div style="margin-top:auto;padding-top:12px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:6px">
+      <div id="mxBuildTag" style="text-align:center;font-size:10px;color:var(--muted);font-weight:700;letter-spacing:.4px;opacity:.75">MaxHRM v4.1 · 360°</div>
       <button id="outBtn" class="btn full" type="button"></button>
     </div>
   </aside>
@@ -7935,7 +7936,13 @@ html[dir="rtl"] #mx360Sheet { animation-name: mx360InRtl; }
     resolvePermsFromProfile, validateEmployeeDraft, diffEmployeeFields, BEYOND_REDIRECT_URL
   };
 
+  function __mxExportState(){ try{ window.__MAXHRM_STATE__ = STATE; window.__MAXHRM_FIND_EMP__ = findEmpById; }catch(e){} }
+  try{ __mxExportState(); }catch(e){}
   function openDrawer(id){
+    __mxExportState();
+    if(typeof window.MaxHRMOpen360 === 'function'){
+      try { if(window.MaxHRMOpen360(id) !== false) return; } catch(err){}
+    }
     const e=findEmpById(id);
     if(!e) return;
     document.getElementById('drHd').innerHTML=`
@@ -10474,17 +10481,24 @@ html[dir="rtl"] #mx360Sheet { animation-name: mx360InRtl; }
   const initials = name => String(name || 'M').trim().split(/\s+/).slice(0,2).map(w=>w[0]||'').join('').toUpperCase() || 'MX';
 
   function getEmp(idOrNo){
-    const db = window.__MAXHRM_LIVE_DB__ || {};
-    const list = (db.employees && db.employees.length) ? db.employees : (window.STATE && window.STATE.employees) || [];
     const key = String(idOrNo || '');
-    let found = list.find(e => String(e.id) === key || String(e.no) === key);
-    if(!found && typeof window.__beyondGetState === 'function'){
-      const st = window.__beyondGetState();
-      if(st && Array.isArray(st.employees)){
-        found = st.employees.find(e => String(e.id) === key || String(e.no) === key);
-      }
+    if(typeof window.__MAXHRM_FIND_EMP__ === 'function'){
+      try {
+        const direct = window.__MAXHRM_FIND_EMP__(idOrNo);
+        if(direct) return direct;
+      } catch(e){}
     }
-    return found || null;
+    const db = window.__MAXHRM_LIVE_DB__ || {};
+    const st = window.__MAXHRM_STATE__ || window.STATE || {};
+    const lists = [
+      Array.isArray(st.employees) ? st.employees : [],
+      Array.isArray(db.employees) ? db.employees : []
+    ];
+    for(const list of lists){
+      const found = list.find(e => String(e.id) === key || String(e.no) === key || String(e.emp_no) === key);
+      if(found) return found;
+    }
+    return null;
   }
 
   function matchEmp(rec, emp){
@@ -10496,7 +10510,7 @@ html[dir="rtl"] #mx360Sheet { animation-name: mx360InRtl; }
 
   function buildSections(emp){
     const db = window.__MAXHRM_LIVE_DB__ || {};
-    const ops = (typeof window.__beyondGetOps === 'function') ? window.__beyondGetOps() : {};
+    const ops = window.__MAXHRM_STATE__ || window.STATE || ((typeof window.__beyondGetOps === 'function') ? window.__beyondGetOps() : {});
     const arr = (k, fallback) => Array.isArray(db[k]) && db[k].length ? db[k] : (Array.isArray(fallback) ? fallback : []);
 
     const gates = arr('gate_passes', ops.gate).filter(x => matchEmp(x, emp));
@@ -10727,7 +10741,7 @@ html[dir="rtl"] #mx360Sheet { animation-name: mx360InRtl; }
 
   function open360(empId){
     const emp = getEmp(empId);
-    if(!emp) return;
+    if(!emp) return false;
     let ov = document.getElementById('mx360Overlay');
     if(!ov){
       ov = document.createElement('div');
@@ -10877,6 +10891,8 @@ html[dir="rtl"] #mx360Sheet { animation-name: mx360InRtl; }
   };
 
   function getEmployees(){
+    const st = window.__MAXHRM_STATE__ || window.STATE || {};
+    if (Array.isArray(st.employees) && st.employees.length) return st.employees;
     const live = arr('employees');
     if (live.length) return live;
     if (window.S && Array.isArray(window.S.emps)) return window.S.emps;
