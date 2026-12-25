@@ -8,7 +8,7 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta http-equiv="X-Content-Type-Options" content="nosniff">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; object-src 'none'; base-uri 'self';">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://*.supabase.co; connect-src 'self' https://*.supabase.co wss://*.supabase.co; object-src 'none'; base-uri 'self';">
 <title>MaxHRM | HxM — نظام إدارة الموارد البشرية والمشاريع</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1173,6 +1173,7 @@ html[dir="rtl"] #toast.show{transform:translateX(50%) translateY(0)}
     }catch(_){}
   };
 
+  window.__MAXHRM_RELOAD_ALL__ = async () => { await loadAllLiveData(); if(typeof hydrateOpsState==='function') hydrateOpsState(); return window.__MAXHRM_LIVE_DB__ || {}; };
   window.__beyondGetOps = () => ({
     beds: BEDS.map(x=>({...x})),
     fleet: FLEET.map(x=>({...x})),
@@ -4665,9 +4666,71 @@ table tbody tr:hover td,
       && typeof c.publishableKey === 'string' && /^sb_publishable_[A-Za-z0-9_-]+$/.test(c.publishableKey);
   };
 
+  const SESSION_KEY = 'maxhrm_sb_session_v1';
   let ACCESS_TOKEN = null;
+  let REFRESH_TOKEN = null;
+  let EXPIRES_AT = 0;
   let CURRENT_USER = null;
   let CURRENT_PROFILE = null;
+
+  function saveSession(data, fallbackEmail){
+    ACCESS_TOKEN = data.access_token || ACCESS_TOKEN;
+    REFRESH_TOKEN = data.refresh_token || REFRESH_TOKEN;
+    const expIn = Number(data.expires_in || 3600);
+    EXPIRES_AT = data.expires_at ? Number(data.expires_at) : (Math.floor(Date.now()/1000) + expIn);
+    CURRENT_USER = data.user || CURRENT_USER || { id: 'live', email: fallbackEmail || '' };
+    try {
+      localStorage.setItem(SESSION_KEY, JSON.stringify({
+        access_token: ACCESS_TOKEN,
+        refresh_token: REFRESH_TOKEN,
+        expires_at: EXPIRES_AT,
+        user: CURRENT_USER
+      }));
+    } catch(_){}
+  }
+
+  function clearSession(){
+    ACCESS_TOKEN = null;
+    REFRESH_TOKEN = null;
+    EXPIRES_AT = 0;
+    CURRENT_USER = null;
+    CURRENT_PROFILE = null;
+    try { localStorage.removeItem(SESSION_KEY); } catch(_){}
+  }
+
+  async function restoreOrRefreshSession(){
+    if(!isConfigured()) return false;
+    try {
+      const raw = localStorage.getItem(SESSION_KEY);
+      if(!raw) return false;
+      const saved = JSON.parse(raw);
+      if(!saved || !saved.access_token) return false;
+      ACCESS_TOKEN = saved.access_token;
+      REFRESH_TOKEN = saved.refresh_token || null;
+      EXPIRES_AT = Number(saved.expires_at || 0);
+      CURRENT_USER = saved.user || null;
+
+      const now = Math.floor(Date.now()/1000);
+      if(EXPIRES_AT && (EXPIRES_AT - 60) <= now){
+        if(!REFRESH_TOKEN){ clearSession(); return false; }
+        const c = cfg();
+        const r = await fetchOrig(`${c.url}/auth/v1/token?grant_type=refresh_token`, {
+          method: 'POST',
+          headers: { apikey: c.publishableKey, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ refresh_token: REFRESH_TOKEN })
+        });
+        if(!r.ok){ clearSession(); return false; }
+        const fresh = await r.json();
+        saveSession(fresh);
+      }
+      if(!CACHE.employees || !CACHE.employees.length){
+        await loadAllLiveData();
+      }
+      return !!ACCESS_TOKEN;
+    } catch(_){
+      return false;
+    }
+  }
   let CACHE = {
     employees: [],
     beds: [],
@@ -4681,7 +4744,7 @@ table tbody tr:hover td,
 
   const json = (o, s=200) => new Response(JSON.stringify(o), { status:s, headers:{ 'Content-Type':'application/json' } });
 
-  async function sbGet(table, selectCols, limit=1500){
+  async function sbGet(table, selectCols='*', limit=2000){
     const c = cfg();
     const url = `${c.url}/rest/v1/${table}?select=${encodeURIComponent(selectCols)}&limit=${limit}`;
     const r = await fetchOrig(url, {
@@ -4692,24 +4755,113 @@ table tbody tr:hover td,
         Accept: 'application/json'
       }
     });
-    if(!r.ok) return [];
+    if(!r.ok){
+      let errTxt = '';
+      try { errTxt = await r.text(); } catch(_){}
+      console.warn('[MaxHRM] sbGet failed:', table, r.status, errTxt.slice(0,220));
+      return [];
+    }
     const data = await r.json().catch(()=>[]);
     return Array.isArray(data) ? data : [];
   }
 
+  async function resolveEmployeePhotos(emps){
+    const c = cfg();
+    if(!ACCESS_TOKEN || !Array.isArray(emps) || !emps.length) return;
+    // Build list of storage paths from ph_path / phPath / photo (when not already data: or http)
+    const paths = [];
+    for(const e of emps){
+      const raw = e.ph_path || e.phPath || (e.photo && !/^(data:|https?:)/i.test(String(e.photo)) ? e.photo : '') || '';
+      const clean = String(raw).replace(/^employee-photos\//i, '').trim();
+      if(clean){
+        e._phKey = clean;
+        paths.push(clean);
+      } else if(!e.photo && e.id){
+        // Fallback: HRMgr Live saves photos as <emp.id>.jpg inside employee-photos bucket
+        const guess = String(e.id) + '.jpg';
+        e._phKey = guess;
+        paths.push(guess);
+      }
+    }
+    if(!paths.length) return;
+    const unique = Array.from(new Set(paths));
+    // Batch sign up to 200 at a time from private bucket `employee-photos`
+    const signedMap = {};
+    for(let i=0; i<unique.length; i+=200){
+      const chunk = unique.slice(i, i+200);
+      try {
+        const resp = await fetchOrig(`${c.url}/storage/v1/object/sign/employee-photos`, {
+          method: 'POST',
+          headers: {
+            apikey: c.publishableKey,
+            Authorization: 'Bearer ' + ACCESS_TOKEN,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ expiresIn: 3600, paths: chunk })
+        });
+        if(!resp.ok) continue;
+        const arr = await resp.json().catch(()=>[]);
+        if(Array.isArray(arr)){
+          for(const item of arr){
+            if(item && item.signedURL && item.path && !item.error){
+              const full = item.signedURL.startsWith('http')
+                ? item.signedURL
+                : `${c.url}/storage/v1${item.signedURL}`;
+              signedMap[item.path] = full;
+            }
+          }
+        }
+      } catch(_){}
+    }
+    for(const e of emps){
+      if(e._phKey && signedMap[e._phKey]){
+        e.photo = signedMap[e._phKey];
+      }
+    }
+  }
+
   // Exact schema mappings verified from information_schema.columns
   async function loadAllLiveData(){
-    const [emps, beds, fleet, gate, leaves, custs, exps, tasks, profs] = await Promise.all([
-      sbGet('employees', 'id,no,ar,en,title,dept,team,status,phone,email,photo,civil,civil_exp,nat,res_exp,shift,hire_date,updated_at', 2000),
-      sbGet('housing_beds', 'id,building,floor,flat,room,emp_no,in_date,out_date,remarks,updated_at', 2000),
-      sbGet('fleet_vehicles', 'id,kt_no,vehicle_type,vehicle_year,emp_no,assigned_to,ivms_status,reg_expiry,contract_expiry,company,project,updated_at', 1000),
-      sbGet('gate_passes', 'emp_no,gp_no,gp_expiry,refinery,authority,company,remarks,updated_at', 2000),
-      sbGet('leaves', 'id,emp_id,type,from_date,to_date,status,updated_at', 2000),
-      sbGet('custodies', 'id,emp_no,number,type,amount,cust_date,company,project,status,updated_at', 1000),
-      sbGet('custody_expenses', 'custody_id,amount', 5000),
-      sbGet('tasks', 'id,title,emp_id,status,due,priority,updated_at', 1000),
-      sbGet('profiles', 'id,email,display_name,role,emp_no,approved,disabled,can_edit,can_approve_leave,can_hr,can_housing,can_fleet,can_permits,can_payroll', 500)
-    ]);
+    const ALL_TABLES_35 = [
+      'activity_log','appraisal_history','appraisal_items','appraisals','assignment_events',
+      'custodies','custody_accounts','custody_expenses','custody_files','custody_ledger',
+      'custody_settlements','employees','fleet_vehicles','form_assets','gate_passes',
+      'housing_beds','invite_notes','invites','kto_days','kto_suppliers','kto_vouchers',
+      'leave_balances','leave_carry','leaves','payroll','profiles','punch_log',
+      'salary_history','settings','status_requests','task_chat_reads','task_messages',
+      'tasks','time_permissions','vehicle_passes'
+    ];
+    const LIVE_DB = {};
+    const LIVE_ERR = {};
+    await Promise.all(ALL_TABLES_35.map(async (tbl) => {
+      try {
+        const rows = await sbGet(tbl, '*', (tbl === 'custody_expenses' ? 5000 : 2000));
+        LIVE_DB[tbl] = rows;
+      } catch(err){
+        LIVE_DB[tbl] = [];
+        LIVE_ERR[tbl] = String(err && err.message || err);
+      }
+    }));
+    window.__MAXHRM_LIVE_DB__ = LIVE_DB;
+    window.__MAXHRM_LIVE_ERR__ = LIVE_ERR;
+
+    const emps = LIVE_DB.employees || [];
+    const beds = LIVE_DB.housing_beds || [];
+    const fleet = LIVE_DB.fleet_vehicles || [];
+    const gate = LIVE_DB.gate_passes || [];
+    const leaves = LIVE_DB.leaves || [];
+    const custs = LIVE_DB.custodies || [];
+    const exps = LIVE_DB.custody_expenses || [];
+    const tasks = LIVE_DB.tasks || [];
+    const profs = LIVE_DB.profiles || [];
+    const appraisals = LIVE_DB.appraisals || [];
+    const punches = LIVE_DB.punch_log || [];
+    const payroll = LIVE_DB.payroll || [];
+    const tperms = LIVE_DB.time_permissions || [];
+    const actlog = LIVE_DB.activity_log || [];
+    const lbal = LIVE_DB.leave_balances || [];
+    const fassets = LIVE_DB.form_assets || [];
+    await resolveEmployeePhotos(emps);
 
     const spentByCust = {};
     for(const x of exps){
@@ -4720,6 +4872,15 @@ table tbody tr:hover td,
     const empNoById = {};
     for(const e of emps) empNoById[String(e.id)] = e.no || '';
 
+    // Sort employees numerically by Employee Number (no) ascending
+    emps.sort((a, b) => {
+      const na = parseInt(String(a.no || '').replace(/\D/g, ''), 10);
+      const nb = parseInt(String(b.no || '').replace(/\D/g, ''), 10);
+      const ha = Number.isFinite(na) ? na : 99999999;
+      const hb = Number.isFinite(nb) ? nb : 99999999;
+      if (ha !== hb) return ha - hb;
+      return String(a.no || '').localeCompare(String(b.no || ''));
+    });
     CACHE.employees = emps;
     CACHE.beds = beds.map(b => ({
       id: String(b.id),
@@ -4750,11 +4911,12 @@ table tbody tr:hover td,
       gp_expiry: g.gp_expiry || ''
     }));
     CACHE.leaves = leaves.map(l => ({
-      id: String(l.id),
-      emp: String(l.emp_id || ''),
-      type: l.type || 'Annual',
-      from: l.from_date || '',
-      to: l.to_date || '',
+      id: String(l.id || ''),
+      emp: String(l.emp_id || l.emp || empNoById[String(l.emp_id || '')] || ''),
+      emp_no: String(empNoById[String(l.emp_id || '')] || l.emp_no || ''),
+      type: l.type || l.leave_type || 'Annual',
+      from: l.from_date || l.from || l.start_date || '',
+      to: l.to_date || l.to || l.end_date || '',
       status: l.status || 'Pending'
     }));
     CACHE.custody = custs.map(c => ({
@@ -4785,8 +4947,40 @@ table tbody tr:hover td,
         window.__beyondRole = (r === 'owner' || r === 'admin') ? 'admin' : (CURRENT_PROFILE.can_edit ? 'editor' : 'employee');
       }
     }
+    try {
+      CACHE.appraisals = appraisals;
+      CACHE.punch_log = punches;
+      CACHE.payroll = payroll;
+      CACHE.time_permissions = tperms;
+      CACHE.activity_log = actlog;
+      CACHE.leave_balances = lbal;
+      CACHE.form_assets = fassets;
+      window.__MAXHRM_LIVE_EXTRA__ = {
+        appraisals, punch_log: punches, payroll,
+        time_permissions: tperms, activity_log: actlog,
+        leave_balances: lbal, form_assets: fassets
+      };
+      window.__MAXHRM_LIVE_STATS__ = {
+        employees: CACHE.employees.length,
+        photos: CACHE.employees.filter(e => e.photo).length,
+        beds: CACHE.beds.length,
+        fleet: CACHE.fleet.length,
+        gate: CACHE.gate.length,
+        leaves: CACHE.leaves.length,
+        custody: CACHE.custody.length,
+        tasks: CACHE.tasks.length,
+        profiles: CACHE.profiles.length,
+        appraisals: appraisals.length,
+        punch_log: punches.length,
+        payroll: payroll.length,
+        time_permissions: tperms.length,
+        activity_log: actlog.length
+      };
+      console.info('[MaxHRM] Live tables loaded:', window.__MAXHRM_LIVE_STATS__);
+    } catch(_){}
   }
 
+  window.__MAXHRM_RELOAD_ALL__ = async () => { await loadAllLiveData(); if(typeof hydrateOpsState==='function') hydrateOpsState(); return window.__MAXHRM_LIVE_DB__ || {}; };
   window.__beyondGetOps = () => ({
     beds: CACHE.beds,
     fleet: CACHE.fleet,
@@ -4805,7 +4999,8 @@ table tbody tr:hover td,
       if(!isConfigured()){
         return json({ authenticated:false, message:'إعدادات config.js غير مكتملة: أدخل رابط مشروع Supabase والمفتاح العام (sb_publishable_...).' });
       }
-      return json({ authenticated: !!ACCESS_TOKEN, user: CURRENT_USER });
+      const ok = ACCESS_TOKEN ? true : await restoreOrRefreshSession();
+      return json({ authenticated: !!ok, user: CURRENT_USER });
     }
 
     if(u === '/api/login'){
@@ -4832,8 +5027,7 @@ table tbody tr:hover td,
         return json({ ok:false, message: msg }, resp.status || 401);
       }
       const data = await resp.json();
-      ACCESS_TOKEN = data.access_token;
-      CURRENT_USER = data.user || { id: data.user?.id || 'live', email: b.email };
+      saveSession(data, b.email);
       await loadAllLiveData();
       return json({ ok:true, user: CURRENT_USER });
     }
@@ -4848,7 +5042,7 @@ table tbody tr:hover td,
           });
         }catch(_){}
       }
-      ACCESS_TOKEN = null; CURRENT_USER = null; CURRENT_PROFILE = null;
+      clearSession();
       return json({ ok:true });
     }
 
@@ -4872,6 +5066,105 @@ table tbody tr:hover td,
   };
 })();
 </script>
+<style id="mxMobileFixCSS">
+/* =========================================================
+   MAXHRM — MOBILE HEADER, FAB & DRAWER COLLISION FIX
+   Fixes every overlap shown on narrow iPhone/Android screens
+   ========================================================= */
+
+/* 1. Never let the floating data FAB overlap bottom nav or sidebar */
+#byDataFab {
+  z-index: 90 !important;
+  bottom: 24px !important;
+  inset-inline-end: 24px !important;
+}
+@media (max-width: 900px) {
+  #byDataFab {
+    display: none !important;
+  }
+}
+/* Also hide floating role bar when sidebar drawer is open */
+#side.open ~ * #byDataFab,
+body.side-open #byDataFab {
+  display: none !important;
+}
+
+/* 2. Clean non-overlapping Mobile Topbar */
+@media (max-width: 768px) {
+  #topbar {
+    flex-wrap: nowrap !important;
+    gap: 8px !important;
+    padding: 0 10px !important;
+    min-height: 54px !important;
+    height: auto !important;
+    overflow: hidden !important;
+  }
+  #topbar .tb-title {
+    flex: 0 1 auto !important;
+    min-width: 0 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    max-width: 44vw !important;
+  }
+  #topbar #menuBtn {
+    flex-shrink: 0 !important;
+    width: 34px !important;
+    height: 34px !important;
+    min-width: 34px !important;
+    display: inline-grid !important;
+    place-items: center !important;
+  }
+  #topbar #pageTitle,
+  #topbar .tb-title-text {
+    font-size: 13.5px !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    min-width: 0 !important;
+  }
+  #topbar #modePill {
+    display: none !important;
+  }
+  /* Make right-side action buttons smoothly scrollable instead of overlapping the title! */
+  #topbar .tb-actions {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    gap: 5px !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    -webkit-overflow-scrolling: touch !important;
+    scrollbar-width: none !important;
+    padding: 4px 2px !important;
+  }
+  #topbar .tb-actions::-webkit-scrollbar { display: none !important; }
+  #topbar .tb-actions > * {
+    flex-shrink: 0 !important;
+  }
+  /* Hide less-critical desktop icons on ultra-narrow phone topbar to keep it spacious */
+  #topbar #psOpen,
+  #topbar #cmdOpen,
+  #topbar #byMotionBtn {
+    display: none !important;
+  }
+  /* Comfortable bottom clearance above #bnav */
+  #content {
+    padding-bottom: 88px !important;
+  }
+}
+
+/* 3. Ensure sidebar always stacks cleanly above floating chrome & stays scrollable */
+#side {
+  z-index: 250 !important;
+  overflow-y: auto !important;
+}
+#bnav {
+  z-index: 120 !important;
+}
+</style>
 </head>
 <body>
 <div id="hxmSplash" data-step="1" aria-label="HXM Brand Opening Animation">
@@ -5758,10 +6051,17 @@ table tbody tr:hover td,
     /* ---------------- EMPLOYEES ---------------- */
     else if(curScreen==='employees'){
       if(!window._b2Views) { try{ window._b2Views = JSON.parse(localStorage.getItem('beyond2_full_views')||'[]'); }catch(_){ window._b2Views = []; } }
+      const _allDepts = Array.from(new Set(E.map(e => String(e.dept || e.project || '').trim()).filter(Boolean))).sort();
+      const _selDept = window.__mxDeptFilter || 'all';
       const list = E.filter(e=>{
         if(chipFilter!=='all' && e.status!==chipFilter) return false;
+        if(_selDept!=='all' && String(e.dept || e.project || '').trim() !== _selDept) return false;
         if(!qFilter) return true;
-        return [e.en,e.ar,e.no,e.title,e.title_ar,e.dept,e.civil,e.phone].join(' ').toLowerCase().includes(qFilter.toLowerCase());
+        return [e.en,e.ar,e.no,e.title,e.title_ar,e.dept,e.project,e.civil,e.phone].join(' ').toLowerCase().includes(qFilter.toLowerCase());
+      }).sort((a,b)=>{
+        const na = parseInt(String(a.no||'').replace(/\D/g,''),10);
+        const nb = parseInt(String(b.no||'').replace(/\D/g,''),10);
+        return (Number.isFinite(na)?na:99999999) - (Number.isFinite(nb)?nb:99999999);
       });
       html = `
         <div class="kpis view-in">
@@ -5773,6 +6073,10 @@ table tbody tr:hover td,
         <div class="fbar view-in">
           <div class="fbar-left">
             <input id="fq" class="in" style="max-width:300px" value="${esc(qFilter)}" placeholder="${t('Search name, #, Civil ID, phone...','ابحث بالاسم أو الرقم أو المدني أو الهاتف...')}">
+            <select id="fDeptSel" class="in sel" style="max-width:210px" onchange="window.__mxDeptFilter=this.value;render()">
+              <option value="all">${t('All Projects / Depts','كل المشاريع / الأقسام')}</option>
+              ${_allDepts.map(d=>`<option value="${esc(d)}"${_selDept===d?' selected':''}>${esc(d)}</option>`).join('')}
+            </select>
             ${[['all',t('All','الكل')],['Active',t('Active','نشط')],['On leave',t('On leave','في إجازة')]].map(([v,l])=>`<button class="chip${chipFilter===v?' on':''}" data-ch="${v}">${l}</button>`).join('')}
           </div>
           <button class="btn pri" type="button" id="addEmpDemo">+ ${t('Add Employee','إضافة موظف')}</button>
@@ -7923,6 +8227,8 @@ table tbody tr:hover td,
      --------------------------------------------------------------- */
   function startApp(isLive){
     mode=isLive?'live':'demo';
+    if(typeof hydrateOpsState === 'function') hydrateOpsState();
+    if(typeof applyActiveRoleFilter === 'function') applyActiveRoleFilter();
     document.getElementById('authWrap').classList.add('hidden');
     document.getElementById('app').classList.remove('hidden');
     render();
@@ -7973,7 +8279,7 @@ table tbody tr:hover td,
       CURRENT_PERMS = { role:'User', canEdit:true, canAdmin:false };
       if(document.getElementById('pwIn')) document.getElementById('pwIn').value = '';
       startChangePolling((rows)=>{
-        STATE.employees = rows;
+        STATE.employees = rows; if(typeof hydrateOpsState==='function') hydrateOpsState();
         if(!document.getElementById('app').classList.contains('hidden')) render();
       });
       startApp(true);
@@ -8029,6 +8335,92 @@ table tbody tr:hover td,
       STATE.leaves = ops.leaves || [];
       STATE.custody = ops.custody || [];
       STATE.tasks = ops.tasks || [];
+    }
+    const db = window.__MAXHRM_LIVE_DB__ || {};
+    const empByNo = {};
+    const empById = {};
+    for(const e of (STATE.employees || [])){
+      if(e.no != null) empByNo[String(e.no)] = e;
+      if(e.id != null) empById[String(e.id)] = e;
+    }
+
+    // 1. Appraisals -> directly inside the Appraisals screen!
+    if(Array.isArray(db.appraisals) && db.appraisals.length){
+      STATE.appraisals = db.appraisals.map(a => ({
+        id: String(a.id || ''),
+        emp: String(a.emp_id || a.emp || (empByNo[String(a.emp_no||'')]?.id) || ''),
+        emp_no: String(a.emp_no || (empById[String(a.emp_id||'')]?.no) || ''),
+        period: a.period || a.year || a.quarter || a.cycle || '',
+        score: Number(a.score ?? a.total_score ?? a.final_score ?? 0),
+        status: a.status || 'Completed',
+        notes: a.notes || a.remarks || a.comment || ''
+      }));
+    }
+
+    // 2. Attendance (punch_log) -> directly inside the Attendance screen!
+    if(Array.isArray(db.punch_log) && db.punch_log.length){
+      STATE.attendance = db.punch_log.map(p => {
+        const rawSt = String(p.status || '').toLowerCase();
+        const normSt = rawSt.includes('late') ? 'Late'
+          : rawSt.includes('abs') ? 'Absent'
+          : rawSt.includes('leave') ? 'On leave' : 'Present';
+        return {
+          id: String(p.id || ''),
+          emp: String(p.emp_id || p.emp || (empByNo[String(p.emp_no||'')]?.id) || ''),
+          emp_no: String(p.emp_no || (empById[String(p.emp_id||'')]?.no) || ''),
+          date: p.punch_date || p.date || p.day || (p.punched_at ? String(p.punched_at).slice(0,10) : ''),
+          in: p.check_in || p.in_time || p.time_in || '',
+          out: p.check_out || p.out_time || p.time_out || '',
+          status: normSt
+        };
+      });
+    }
+
+    // 3. Payroll -> enrich employee basic salary inside Payroll screen!
+    if(Array.isArray(db.payroll) && db.payroll.length){
+      const salByNo = {};
+      const salById = {};
+      for(const r of db.payroll){
+        const val = Number(r.basic ?? r.basic_salary ?? r.net ?? r.net_salary ?? r.salary ?? r.total ?? 0);
+        if(val > 0){
+          if(r.emp_no) salByNo[String(r.emp_no)] = val;
+          if(r.emp_id) salById[String(r.emp_id)] = val;
+        }
+      }
+      for(const e of (STATE.employees || [])){
+        if(!Number(e.basic)){
+          const found = salById[String(e.id)] || salByNo[String(e.no)];
+          if(found) e.basic = found;
+        }
+      }
+    }
+
+    // 4. Time Permissions -> sync straight into the Time Permissions screen!
+    if(Array.isArray(db.time_permissions) && db.time_permissions.length){
+      try {
+        localStorage.setItem('madar_time_perms_v1', JSON.stringify(db.time_permissions.map(x => ({
+          id: String(x.id || ''),
+          emp_no: String(x.emp_no || (empById[String(x.emp_id||'')]?.no) || ''),
+          date: x.perm_date || x.date || '',
+          from: x.from_time || x.start_time || '',
+          to: x.to_time || x.end_time || '',
+          reason: x.reason || x.type || '',
+          status: x.status || 'Approved'
+        }))));
+      } catch(_){}
+    }
+
+    // 5. Activity Log -> sync straight into the Audit Log screen!
+    if(Array.isArray(db.activity_log) && db.activity_log.length){
+      try {
+        localStorage.setItem('madar_audit_log_v1', JSON.stringify(db.activity_log.slice(0, 300).map(l => ({
+          ts: l.created_at || l.ts || new Date().toISOString(),
+          actor: l.actor || l.user_email || l.by_user || 'System',
+          action: l.action || l.event || 'EVENT',
+          table: l.table_name || l.entity || l.module || 'System',
+          summary: l.summary || l.detail || l.message || l.note || ''
+        }))));
+      } catch(_){}
     }
   }
   window.__beyondForceRefresh = async function(){
@@ -9724,6 +10116,36 @@ table tbody tr:hover td,
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
   setTimeout(mountBrandExtras, 280);
+})();
+</script>
+<script id="mxMobileFixJS">
+(function(){
+  function syncSidebarSearchLang(){
+    const isEn = (document.documentElement.lang || '').toLowerCase().startsWith('en') ||
+                 (document.documentElement.dir || '').toLowerCase() === 'ltr';
+    // Update any quick-search label inside #side that mixes Arabic with EN UI
+    document.querySelectorAll('#side button, #side span, #side input').forEach(el => {
+      if(el.tagName === 'INPUT'){
+        const ph = el.getAttribute('placeholder') || '';
+        if(/بحث سريع|quick search/i.test(ph)){
+          el.setAttribute('placeholder', isEn ? 'Quick search... ⌘K' : 'بحث سريع... ⌘K');
+        }
+      } else if(el.children.length === 0){
+        const tx = (el.textContent || '').trim();
+        if(tx.includes('بحث سريع') && isEn){
+          el.textContent = 'Quick search...';
+        } else if(/^quick search/i.test(tx) && !isEn){
+          el.textContent = 'بحث سريع...';
+        }
+      }
+    });
+  }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', syncSidebarSearchLang);
+  else syncSidebarSearchLang();
+  setTimeout(syncSidebarSearchLang, 350);
+  document.addEventListener('click', (e) => {
+    if(e.target.closest('#langBtn, #authLangBtn')) setTimeout(syncSidebarSearchLang, 80);
+  });
 })();
 </script>
 </body>
