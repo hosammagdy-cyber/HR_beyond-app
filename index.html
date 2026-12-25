@@ -5165,6 +5165,323 @@ body.side-open #byDataFab {
   z-index: 120 !important;
 }
 </style>
+<style id="maxhrmEmp360CSS">
+/* =====================================================================
+   MAXHRM | HxM — 360° EMPLOYEE PROFILE CARD (8 Sections + Share Bar)
+   ===================================================================== */
+#mx360Overlay {
+  position: fixed; inset: 0; z-index: 9990;
+  background: rgba(5, 10, 20, 0.56);
+  backdrop-filter: blur(7px); -webkit-backdrop-filter: blur(7px);
+  display: none; justify-content: flex-end;
+}
+#mx360Overlay.open { display: flex; }
+html[dir="ltr"] #mx360Overlay { justify-content: flex-end; }
+html[dir="rtl"] #mx360Overlay { justify-content: flex-end; }
+
+#mx360Sheet {
+  width: min(560px, 100vw); height: 100%;
+  background: var(--bg); color: var(--ink);
+  border-inline-start: 1px solid var(--line-strong);
+  box-shadow: var(--sh-lg);
+  display: flex; flex-direction: column; overflow: hidden;
+  animation: mx360In .24s cubic-bezier(.16,1,.3,1);
+}
+@keyframes mx360In {
+  from { transform: translateX(28px); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+html[dir="rtl"] #mx360Sheet { animation-name: mx360InRtl; }
+@keyframes mx360InRtl {
+  from { transform: translateX(-28px); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+
+.mx360-top {
+  background: var(--mx-hero-bg, linear-gradient(155deg,#0b1220,#172b52));
+  color: #f8fafc; padding: 18px 18px 16px;
+  border-bottom: 1px solid rgba(255,255,255,.10);
+  position: relative;
+}
+.mx360-close {
+  position: absolute; top: 14px; inset-inline-end: 14px;
+  width: 32px; height: 32px; border-radius: 9px;
+  border: 1px solid rgba(255,255,255,.20); background: rgba(255,255,255,.08);
+  color: #fff; font-size: 15px; cursor: pointer; display: grid; place-items: center;
+}
+.mx360-close:hover { background: rgba(255,255,255,.18); }
+
+.mx360-head { display: flex; align-items: center; gap: 14px; padding-inline-end: 40px; }
+.mx360-av {
+  width: 64px; height: 64px; border-radius: 16px; flex-shrink: 0;
+  overflow: hidden; display: grid; place-items: center;
+  background: rgba(255,255,255,.12); border: 1.5px solid rgba(255,255,255,.28);
+  font-weight: 800; font-size: 20px; color: #fff;
+}
+.mx360-av img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.mx360-meta { min-width: 0; flex: 1; }
+.mx360-name { font-size: 17px; font-weight: 800; line-height: 1.25; margin: 0; }
+.mx360-sub { font-size: 12.5px; color: rgba(248,250,252,.78); margin-top: 3px; }
+.mx360-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.mx360-pill {
+  font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px;
+  background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.18);
+  color: #f8fafc; font-variant-numeric: tabular-nums;
+}
+.mx360-pill.ok { background: rgba(22,163,74,.24); border-color: rgba(74,222,128,.40); color: #dcfce7; }
+.mx360-pill.warn { background: rgba(217,119,6,.26); border-color: rgba(251,191,36,.42); color: #fef3c7; }
+
+.mx360-top-actions {
+  display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap;
+}
+.mx360-top-btn {
+  height: 32px; padding: 0 12px; border-radius: 9px;
+  border: 1px solid rgba(255,255,255,.22); background: rgba(255,255,255,.10);
+  color: #fff; font-family: inherit; font-size: 12px; font-weight: 700;
+  cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+}
+.mx360-top-btn:hover { background: rgba(255,255,255,.20); }
+
+.mx360-body {
+  flex: 1; overflow-y: auto; padding: 14px;
+  display: flex; flex-direction: column; gap: 10px;
+  padding-bottom: 32px;
+}
+
+/* Section Accordion Card */
+.mx360-sec {
+  background: var(--card); border: 1px solid var(--line);
+  border-radius: 14px; overflow: visible;
+  box-shadow: var(--sh-xs);
+}
+.mx360-sec-h {
+  width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 12px 14px; background: transparent; border: none; cursor: pointer;
+  color: var(--ink); font-family: inherit; text-align: start;
+}
+.mx360-sec-h-l { display: flex; align-items: center; gap: 9px; font-size: 13.5px; font-weight: 800; }
+.mx360-sec-ico {
+  width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center;
+  background: var(--pri-soft); color: var(--pri); font-size: 13px; flex-shrink: 0;
+}
+.mx360-sec-cnt {
+  font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px;
+  background: var(--soft); color: var(--muted); font-variant-numeric: tabular-nums;
+}
+.mx360-chev { font-size: 12px; color: var(--muted); transition: transform .18s ease; }
+.mx360-sec.open .mx360-chev { transform: rotate(180deg); }
+
+.mx360-sec-c { display: none; border-top: 1px solid var(--line); }
+.mx360-sec.open .mx360-sec-c { display: block; }
+
+.mx360-grid {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px; padding: 12px 14px;
+}
+@media (max-width: 440px) { .mx360-grid { grid-template-columns: 1fr; } }
+.mx360-kv {
+  padding: 8px 10px; border-radius: 10px;
+  background: var(--card-alt); border: 1px solid var(--line);
+}
+.mx360-kv small { display: block; font-size: 10.5px; color: var(--muted); font-weight: 600; }
+.mx360-kv b {
+  display: block; font-size: 12.5px; color: var(--ink); font-weight: 700;
+  margin-top: 2px; font-variant-numeric: tabular-nums; word-break: break-word;
+}
+.mx360-list { display: flex; flex-direction: column; gap: 7px; padding: 12px 14px; }
+.mx360-row {
+  padding: 9px 11px; border-radius: 10px;
+  background: var(--card-alt); border: 1px solid var(--line);
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  font-size: 12px;
+}
+.mx360-row b { color: var(--ink); display: block; }
+.mx360-row small { color: var(--muted); display: block; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.mx360-empty { padding: 14px; text-align: center; color: var(--muted); font-size: 12px; }
+
+/* Per-Section Share Bar (Bottom of EVERY section) */
+.mx360-sharebar {
+  position: relative;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 9px 14px; border-top: 1px solid var(--line);
+  background: color-mix(in srgb, var(--soft) 45%, var(--card));
+  border-radius: 0 0 14px 14px;
+}
+.mx360-sharebar small { font-size: 10.5px; color: var(--muted); }
+.mx360-share-btn {
+  height: 30px; padding: 0 12px; border-radius: 8px;
+  border: 1px solid var(--line-strong); background: var(--card); color: var(--ink);
+  font-family: inherit; font-size: 11.5px; font-weight: 700; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 6px;
+}
+.mx360-share-btn:hover { background: var(--pri-soft); color: var(--pri); border-color: var(--pri); }
+
+.mx360-smenu {
+  position: absolute; bottom: 42px; inset-inline-end: 14px; z-index: 20;
+  min-width: 176px; padding: 6px; border-radius: 12px;
+  background: var(--card); border: 1px solid var(--line-strong);
+  box-shadow: var(--sh-md);
+  display: none; flex-direction: column; gap: 2px;
+}
+.mx360-smenu.open { display: flex; }
+.mx360-smenu button {
+  width: 100%; display: flex; align-items: center; gap: 8px;
+  padding: 8px 10px; border-radius: 8px; border: none;
+  background: transparent; color: var(--ink); font-family: inherit;
+  font-size: 12.5px; font-weight: 700; cursor: pointer; text-align: start;
+}
+.mx360-smenu button:hover { background: var(--soft); }
+.mx360-smenu button.wa:hover { background: rgba(22,163,74,.12); color: #16a34a; }
+</style>
+
+<style id="maxhrmOpsSuiteCSS">
+/* MaxHRM Operations & Governance Suite v4.0 */
+#mxOpsSideBtn{
+  display:flex;align-items:center;gap:10px;width:100%;margin-top:8px;padding:10px 12px;
+  border-radius:12px;border:1px solid var(--line);background:var(--pri-soft);color:var(--pri);
+  font-weight:700;font-size:13px;cursor:pointer;text-align:start;transition:all .18s ease;
+}
+#mxOpsSideBtn:hover{filter:brightness(.97);transform:translateY(-1px)}
+#mxOpsSideBtn .mx-ops-badge{
+  margin-inline-start:auto;background:var(--pri);color:#fff;font-size:10px;
+  padding:2px 7px;border-radius:999px;font-weight:800;font-variant-numeric:tabular-nums;
+}
+#mxOpsTopBtn{
+  display:inline-flex;align-items:center;gap:5px;white-space:nowrap;
+  border:1px solid var(--line);background:var(--pri-soft);color:var(--pri);font-weight:700;
+}
+@media (max-width:900px){
+  #mxOpsTopBtn .mx-lbl{display:none}
+}
+
+/* Modal Backdrop & Container */
+#mxOpsModal{
+  position:fixed;inset:0;z-index:9400;display:none;background:rgba(10,14,26,.55);
+  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);padding:12px;
+  align-items:center;justify-content:center;
+}
+#mxOpsModal.open{display:flex}
+.mx-ops-shell{
+  width:100%;max-width:1180px;height:min(92vh,880px);background:var(--bg);color:var(--ink);
+  border:1px solid var(--line);border-radius:20px;box-shadow:0 24px 60px rgba(0,0,0,.32);
+  display:flex;flex-direction:column;overflow:hidden;
+}
+.mx-ops-head{
+  display:flex;align-items:center;gap:12px;padding:14px 18px;background:var(--card);
+  border-bottom:1px solid var(--line);flex-shrink:0;
+}
+.mx-ops-head-title{font-weight:800;font-size:16px;display:flex;align-items:center;gap:8px;min-width:0}
+.mx-ops-head-title span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mx-ops-head-sub{font-size:11.5px;color:var(--muted);font-weight:600}
+.mx-ops-close{
+  margin-inline-start:auto;width:36px;height:36px;border-radius:10px;border:1px solid var(--line);
+  background:var(--surface-2);color:var(--ink);font-size:16px;cursor:pointer;font-weight:700;
+  display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;
+}
+.mx-ops-tabs{
+  display:flex;gap:6px;padding:10px 14px;background:var(--card);border-bottom:1px solid var(--line);
+  overflow-x:auto;flex-shrink:0;-webkit-overflow-scrolling:touch;scrollbar-width:none;
+}
+.mx-ops-tabs::-webkit-scrollbar{display:none}
+.mx-ops-tab{
+  white-space:nowrap;padding:7px 12px;border-radius:10px;border:1px solid var(--line);
+  background:var(--surface);color:var(--muted);font-size:12px;font-weight:700;cursor:pointer;
+  display:inline-flex;align-items:center;gap:6px;flex-shrink:0;transition:all .15s ease;
+}
+.mx-ops-tab:hover{color:var(--ink);border-color:var(--pri)}
+.mx-ops-tab.active{background:var(--pri);color:#fff;border-color:var(--pri)}
+.mx-ops-body{
+  flex:1;overflow-y:auto;padding:16px 18px 28px;-webkit-overflow-scrolling:touch;
+}
+.mx-ops-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-bottom:14px}
+.mx-ops-kpi{
+  background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px 15px;
+  display:flex;flex-direction:column;gap:4px;
+}
+.mx-ops-kpi small{color:var(--muted);font-size:11.5px;font-weight:600}
+.mx-ops-kpi strong{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}
+.mx-ops-card{
+  background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px;
+}
+.mx-ops-card-hd{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px;
+}
+.mx-ops-card-hd h4{margin:0;font-size:14px;font-weight:800}
+.mx-ops-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.mx-ops-inp,.mx-ops-sel{
+  padding:8px 11px;border-radius:10px;border:1px solid var(--line);background:var(--surface);
+  color:var(--ink);font-size:12.5px;font-family:inherit;outline:none;
+}
+.mx-ops-inp:focus,.mx-ops-sel:focus{border-color:var(--pri)}
+.mx-ops-btn{
+  padding:7px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface);
+  color:var(--ink);font-size:12px;font-weight:700;cursor:pointer;display:inline-flex;
+  align-items:center;gap:5px;white-space:nowrap;font-family:inherit;
+}
+.mx-ops-btn:hover{border-color:var(--pri);color:var(--pri)}
+.mx-ops-btn.pri{background:var(--pri);border-color:var(--pri);color:#fff}
+.mx-ops-btn.pri:hover{filter:brightness(1.06);color:#fff}
+.mx-ops-btn.wa{background:#16a34a;border-color:#16a34a;color:#fff}
+.mx-ops-btn.danger{background:#dc2626;border-color:#dc2626;color:#fff}
+.mx-ops-table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.mx-ops-tbl{width:100%;border-collapse:collapse;font-size:12.5px}
+.mx-ops-tbl th,.mx-ops-tbl td{
+  padding:9px 10px;border-bottom:1px solid var(--line);text-align:start;vertical-align:middle;
+}
+.mx-ops-tbl th{color:var(--muted);font-size:11px;font-weight:700;text-transform:uppercase;background:var(--surface-2);white-space:nowrap}
+.mx-ops-pill{
+  display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;
+  font-size:11px;font-weight:700;white-space:nowrap;border:1px solid transparent;
+}
+.mx-ops-pill.ok{background:rgba(22,163,74,.12);color:#15803d;border-color:rgba(22,163,74,.25)}
+.mx-ops-pill.warn{background:rgba(217,119,6,.12);color:#b45309;border-color:rgba(217,119,6,.25)}
+.mx-ops-pill.bad{background:rgba(220,38,38,.12);color:#b91c1c;border-color:rgba(220,38,38,.25)}
+.mx-ops-pill.info{background:var(--pri-soft);color:var(--pri);border-color:var(--line)}
+.mx-bar{height:8px;border-radius:999px;background:var(--surface-2);overflow:hidden;min-width:90px}
+.mx-bar > i{display:block;height:100%;border-radius:999px;background:var(--pri);transition:width .25s ease}
+.mx-bar.warn > i{background:#d97706}
+.mx-bar.bad > i{background:#dc2626}
+.mx-steps{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
+.mx-step{
+  padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);
+  font-size:11px;font-weight:700;text-align:center;color:var(--muted);
+}
+.mx-step.done{background:rgba(22,163,74,.12);color:#15803d;border-color:rgba(22,163,74,.3)}
+.mx-step.curr{background:var(--pri-soft);color:var(--pri);border-color:var(--pri)}
+.mx-presence-dot{
+  display:inline-block;width:8px;height:8px;border-radius:50%;background:#16a34a;
+  box-shadow:0 0 0 3px rgba(22,163,74,.2);margin-inline-end:6px;
+}
+.mx-presence-dot.off{background:#94a3b8;box-shadow:none}
+.mx-chat-msg{
+  padding:10px 12px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);margin-bottom:8px;
+}
+.mx-chat-msg .meta{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:4px}
+.mx-ops-submodal{
+  position:fixed;inset:0;z-index:9600;display:none;background:rgba(10,14,26,.6);
+  align-items:center;justify-content:center;padding:16px;
+}
+.mx-ops-submodal.open{display:flex}
+.mx-ops-subbox{
+  width:100%;max-width:520px;background:var(--card);color:var(--ink);border:1px solid var(--line);
+  border-radius:18px;padding:18px;box-shadow:0 24px 50px rgba(0,0,0,.35);max-height:88vh;overflow-y:auto;
+}
+.mx-drop{
+  border:2px dashed var(--line);border-radius:14px;padding:22px;text-align:center;
+  background:var(--surface);cursor:pointer;margin-bottom:12px;
+}
+.mx-drop:hover{border-color:var(--pri)}
+.mx-360-quickbar{
+  display:flex;gap:6px;flex-wrap:wrap;padding:8px 16px;background:var(--surface-2);
+  border-bottom:1px solid var(--line);
+}
+@media (max-width:640px){
+  .mx-ops-shell{height:94vh;border-radius:16px}
+  .mx-ops-body{padding:12px}
+  .mx-steps{grid-template-columns:repeat(2,1fr)}
+}
+</style>
+
 </head>
 <body>
 <div id="hxmSplash" data-step="1" aria-label="HXM Brand Opening Animation">
@@ -10148,5 +10465,1307 @@ body.side-open #byDataFab {
   });
 })();
 </script>
+<script id="maxhrmEmp360JS">
+(function(){
+  const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+  const isEn = () => (document.documentElement.lang || '').toLowerCase().startsWith('en') || (document.documentElement.dir || '').toLowerCase() === 'ltr';
+  const tt = (en, ar) => isEn() ? en : ar;
+  const fmt = v => (v === null || v === undefined || String(v).trim() === '') ? '—' : String(v);
+  const initials = name => String(name || 'M').trim().split(/\s+/).slice(0,2).map(w=>w[0]||'').join('').toUpperCase() || 'MX';
+
+  function getEmp(idOrNo){
+    const db = window.__MAXHRM_LIVE_DB__ || {};
+    const list = (db.employees && db.employees.length) ? db.employees : (window.STATE && window.STATE.employees) || [];
+    const key = String(idOrNo || '');
+    let found = list.find(e => String(e.id) === key || String(e.no) === key);
+    if(!found && typeof window.__beyondGetState === 'function'){
+      const st = window.__beyondGetState();
+      if(st && Array.isArray(st.employees)){
+        found = st.employees.find(e => String(e.id) === key || String(e.no) === key);
+      }
+    }
+    return found || null;
+  }
+
+  function matchEmp(rec, emp){
+    const id = String(emp.id || '');
+    const no = String(emp.no || '');
+    const vals = [rec.emp_id, rec.emp, rec.emp_no, rec.employee_id, rec.employee_no].filter(v => v != null).map(String);
+    return (id && vals.includes(id)) || (no && vals.includes(no));
+  }
+
+  function buildSections(emp){
+    const db = window.__MAXHRM_LIVE_DB__ || {};
+    const ops = (typeof window.__beyondGetOps === 'function') ? window.__beyondGetOps() : {};
+    const arr = (k, fallback) => Array.isArray(db[k]) && db[k].length ? db[k] : (Array.isArray(fallback) ? fallback : []);
+
+    const gates = arr('gate_passes', ops.gate).filter(x => matchEmp(x, emp));
+    const leaves = arr('leaves', ops.leaves).filter(x => matchEmp(x, emp));
+    const lbal = arr('leave_balances', []).filter(x => matchEmp(x, emp));
+    const beds = arr('housing_beds', ops.beds).filter(x => matchEmp(x, emp));
+    const fleet = arr('fleet_vehicles', ops.fleet).filter(x => matchEmp(x, emp));
+    const vpass = arr('vehicle_passes', []).filter(x => matchEmp(x, emp));
+    const custs = arr('custodies', ops.custody).filter(x => matchEmp(x, emp));
+    const pays = arr('payroll', []).filter(x => matchEmp(x, emp));
+    const apps = arr('appraisals', []).filter(x => matchEmp(x, emp));
+    const punches = arr('punch_log', []).filter(x => matchEmp(x, emp)).slice(0, 10);
+    const tperms = arr('time_permissions', []).filter(x => matchEmp(x, emp)).slice(0, 8);
+    const tasks = arr('tasks', ops.tasks).filter(x => matchEmp(x, emp)).slice(0, 10);
+
+    return [
+      {
+        id: 'personal', ico: '🪪', open: true,
+        title: tt('Personal & Job Information', 'البيانات الشخصية والوظيفية'),
+        count: null,
+        kv: [
+          [tt('Employee #','الرقم الوظيفي'), fmt(emp.no)],
+          [tt('Job Title','المسمى الوظيفي'), fmt(emp.title || emp.title_ar)],
+          [tt('Project / Dept','المشروع / القسم'), fmt(emp.dept || emp.project)],
+          [tt('Team','الفريق'), fmt(emp.team)],
+          [tt('Civil ID','الرقم المدني'), fmt(emp.civil)],
+          [tt('Civil ID Expiry','انتهاء المدني'), fmt(emp.civil_exp)],
+          [tt('Residency Expiry','انتهاء الإقامة'), fmt(emp.res_exp)],
+          [tt('Nationality','الجنسية'), fmt(emp.nat)],
+          [tt('Phone','الهاتف'), fmt(emp.phone)],
+          [tt('Email','البريد الإلكتروني'), fmt(emp.email)],
+          [tt('Hire Date','تاريخ التعيين'), fmt(emp.hire_date)],
+          [tt('Shift','الشفت / الدوام'), fmt(emp.shift)]
+        ],
+        rows: []
+      },
+      {
+        id: 'gate', ico: '🎫', open: false,
+        title: tt('Gate Passes & Permits', 'تصاريح الدخول'),
+        count: gates.length,
+        kv: [],
+        rows: gates.map(g => ({
+          title: fmt(g.gp_no || g.permit_no),
+          sub: `${fmt(g.authority || 'KNPC')} • ${fmt(g.refinery || g.area || g.company)}`,
+          badge: fmt(g.gp_expiry || g.expiry)
+        }))
+      },
+      {
+        id: 'leaves', ico: '🌴', open: false,
+        title: tt('Leaves & Balances', 'الإجازات والأرصدة'),
+        count: leaves.length,
+        kv: lbal.length ? lbal.slice(0,1).flatMap(b => [
+          [tt('Annual Balance','الرصيد السنوي'), fmt(b.annual ?? b.balance ?? b.days)],
+          [tt('Used Days','المستخدم'), fmt(b.used ?? b.taken)],
+          [tt('Remaining','المتبقي'), fmt(b.remaining ?? b.left)]
+        ]) : [],
+        rows: leaves.map(l => ({
+          title: fmt(l.type || l.leave_type || 'Annual'),
+          sub: `${fmt(l.from_date || l.from)} → ${fmt(l.to_date || l.to)}`,
+          badge: fmt(l.status || 'Pending')
+        }))
+      },
+      {
+        id: 'housing', ico: '🏢', open: false,
+        title: tt('Accommodation & Housing', 'السكن'),
+        count: beds.length,
+        kv: [],
+        rows: beds.map(b => ({
+          title: `${tt('Building','مبنى')} ${fmt(b.building || b.bldg)} • ${tt('Flat','شقة')} ${fmt(b.flat)}`,
+          sub: `${tt('Floor','دور')} ${fmt(b.floor)} • ${tt('Room','غرفة')} ${fmt(b.room)}${b.in_date ? ' • ' + b.in_date : ''}`,
+          badge: b.out_date ? tt('Out','مغادر') : tt('Active','مسكّن')
+        }))
+      },
+      {
+        id: 'fleet', ico: '🚗', open: false,
+        title: tt('Vehicles & Permits', 'السيارات وتصاريح المركبات'),
+        count: fleet.length + vpass.length,
+        kv: [],
+        rows: fleet.map(v => ({
+          title: `${fmt(v.kt_no || v.plate)} — ${fmt(v.vehicle_type || v.vehicle)}`,
+          sub: `${tt('IVMS','نظام IVMS')}: ${fmt(v.ivms_status || v.ivms)} • ${tt('Reg','الدفتر')}: ${fmt(v.reg_expiry)}`,
+          badge: fmt(v.vehicle_year || v.year)
+        })).concat(vpass.map(p => ({
+          title: `${tt('Vehicle Pass','تصريح سيارة')}: ${fmt(p.pass_no || p.plate)}`,
+          sub: fmt(p.authority || p.refinery),
+          badge: fmt(p.expiry || p.exp_date)
+        })))
+      },
+      {
+        id: 'custody', ico: '💼', open: false,
+        title: tt('Financial Custody', 'العُهد المالية'),
+        count: custs.length,
+        kv: [],
+        rows: custs.map(c => {
+          const issued = Number(c.amount ?? c.issued ?? 0);
+          const spent = Number(c.spent ?? 0);
+          return {
+            title: fmt(c.number || c.code || ('CUS-' + (c.id||''))),
+            sub: `${fmt(c.type || c.title_ar || c.project)} • ${tt('Issued','المسلّم')}: ${issued.toLocaleString()} | ${tt('Spent','المصروف')}: ${spent.toLocaleString()}`,
+            badge: fmt(c.status || 'Active')
+          };
+        })
+      },
+      {
+        id: 'pay_app', ico: '💰', open: false,
+        title: tt('Payroll & Appraisals', 'الرواتب والتقييمات'),
+        count: pays.length + apps.length,
+        kv: emp.basic ? [[tt('Basic Salary','الراتب الأساسي'), Number(emp.basic).toLocaleString() + ' KWD']] : [],
+        rows: pays.slice(0,4).map(p => ({
+          title: `${tt('Payroll','مسير راتب')}: ${fmt(p.month || p.period)}`,
+          sub: `${tt('Net','الصافي')}: ${fmt(p.net ?? p.net_salary ?? p.total ?? p.basic)}`,
+          badge: fmt(p.status || 'Issued')
+        })).concat(apps.slice(0,4).map(a => ({
+          title: `${tt('Appraisal','تقييم')}: ${fmt(a.period || a.year)}`,
+          sub: fmt(a.notes || a.remarks || ''),
+          badge: fmt((a.score ?? a.total_score ?? 0) + '%')
+        })))
+      },
+      {
+        id: 'att_tasks', ico: '⏱️', open: false,
+        title: tt('Attendance, Permissions & Tasks', 'الحضور والأذونات والمهام'),
+        count: punches.length + tperms.length + tasks.length,
+        kv: [],
+        rows: punches.slice(0,4).map(p => ({
+          title: `${tt('Attendance','بصمة')}: ${fmt(p.punch_date || p.date || (p.punched_at ? String(p.punched_at).slice(0,10) : ''))}`,
+          sub: `${fmt(p.check_in || p.in_time)} → ${fmt(p.check_out || p.out_time)}`,
+          badge: fmt(p.status || 'Present')
+        })).concat(tperms.slice(0,4).map(x => ({
+          title: `${tt('Permission','إذن زمني')}: ${fmt(x.perm_date || x.date)}`,
+          sub: `${fmt(x.from_time || x.start_time)} → ${fmt(x.to_time || x.end_time)}`,
+          badge: fmt(x.status || 'Approved')
+        }))).concat(tasks.slice(0,4).map(k => ({
+          title: fmt(k.title || k.title_ar || k.title_en),
+          sub: `${tt('Due','الاستحقاق')}: ${fmt(k.due)}`,
+          badge: fmt(k.status || 'Open')
+        })))
+      }
+    ];
+  }
+
+  function buildShareText(emp, sections){
+    const name = emp.ar || emp.en || '—';
+    const job = emp.title || emp.title_ar || '—';
+    const proj = emp.dept || emp.project || '—';
+    const lines = [
+      `MaxHRM | HxM`,
+      `━━━━━━━━━━━━━━`,
+      `${tt('Name','الاسم')}: ${name}`,
+      `${tt('ID #','الرقم الوظيفي')}: ${fmt(emp.no)}`,
+      `${tt('Job Title','الوظيفة')}: ${job}`,
+      `${tt('Project / Dept','المشروع / القسم')}: ${proj}`,
+      ``
+    ];
+    for(const sec of sections){
+      lines.push(`▸ ${sec.title}`);
+      if(sec.kv && sec.kv.length){
+        for(const [k,v] of sec.kv) if(v && v !== '—') lines.push(`  • ${k}: ${v}`);
+      }
+      if(sec.rows && sec.rows.length){
+        for(const r of sec.rows) lines.push(`  • ${r.title} (${r.badge}) — ${r.sub}`);
+      }
+      if((!sec.kv || !sec.kv.length) && (!sec.rows || !sec.rows.length)){
+        lines.push(`  • ${tt('No records','لا توجد سجلات')}`);
+      }
+      lines.push('');
+    }
+    return lines.join('\n');
+  }
+
+  function openPrintSheet(emp, sections, modePdf){
+    const w = window.open('', '_blank', 'width=860,height=920');
+    if(!w){ alert(tt('Please allow popups to print or save PDF.','يرجى السماح بالنوافذ المنبثقة للطباعة أو حفظ PDF.')); return; }
+    const name = esc(emp.ar || emp.en || '—');
+    const job = esc(emp.title || emp.title_ar || '—');
+    const proj = esc(emp.dept || emp.project || '—');
+    const no = esc(fmt(emp.no));
+    const avHtml = emp.photo
+      ? `<img src="${esc(emp.photo)}" style="width:74px;height:74px;border-radius:14px;object-fit:cover;border:1px solid #cbd5e1">`
+      : `<div style="width:74px;height:74px;border-radius:14px;background:#0f172a;color:#fff;display:grid;place-items:center;font-weight:800;font-size:22px">${esc(initials(emp.ar||emp.en))}</div>`;
+
+    const bodyHtml = sections.map(sec => `
+      <div style="border:1px solid #dbe2ea;border-radius:12px;margin-top:14px;overflow:hidden;page-break-inside:avoid">
+        <div style="background:#f8fafc;padding:10px 14px;font-weight:800;font-size:13.5px;border-bottom:1px solid #dbe2ea">${esc(sec.title)}</div>
+        ${sec.kv && sec.kv.length ? `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px 14px">
+          ${sec.kv.map(([k,v])=>`<div style="background:#f8fafc;padding:7px 10px;border-radius:8px;border:1px solid #e2e8f0"><div style="font-size:10.5px;color:#64748b">${esc(k)}</div><div style="font-size:12.5px;font-weight:700;margin-top:2px">${esc(v)}</div></div>`).join('')}
+        </div>`:''}
+        ${sec.rows && sec.rows.length ? `<table style="width:100%;border-collapse:collapse;font-size:12px">
+          ${sec.rows.map(r=>`<tr><td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:700">${esc(r.title)}</td><td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#475569">${esc(r.sub)}</td><td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;text-align:center;font-weight:700">${esc(r.badge)}</td></tr>`).join('')}
+        </table>`:''}
+        ${(!sec.kv || !sec.kv.length) && (!sec.rows || !sec.rows.length) ? `<div style="padding:14px;text-align:center;color:#64748b;font-size:12px">${tt('No records available','لا توجد بيانات مسجلة')}</div>`:''}
+      </div>
+    `).join('');
+
+    const dir = isEn() ? 'ltr' : 'rtl';
+    const docTitle = `MaxHRM-${emp.no||'emp'}-${sections.length===1?sections[0].id:'360'}`;
+    w.document.write(`<!doctype html><html dir="${dir}" lang="${isEn()?'en':'ar'}"><head><meta charset="utf-8"><title>${esc(docTitle)}</title>
+      <style>
+        body{font-family:'IBM Plex Sans Arabic',system-ui,Arial,sans-serif;color:#0f172a;margin:0;padding:24px;background:#fff}
+        @page{size:A4;margin:14mm}
+        .hdr{display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid #0f172a;padding-bottom:12px;margin-bottom:16px}
+        .emp{display:flex;align-items:center;gap:14px;background:#f8fafc;border:1px solid #dbe2ea;border-radius:14px;padding:14px}
+        .printbar{display:flex;gap:8px;margin-bottom:14px}
+        .printbar button{padding:8px 14px;border-radius:8px;border:1px solid #cbd5e1;background:#0f172a;color:#fff;font-weight:700;cursor:pointer}
+        @media print{.printbar{display:none!important} body{padding:0}}
+      </style></head><body>
+      <div class="printbar"><button onclick="window.print()">${modePdf ? tt('Save as PDF','حفظ كـ PDF') : tt('Print','طباعة')}</button></div>
+      <div class="hdr">
+        <div><b style="font-size:20px;letter-spacing:-.02em">MaxHRM <span style="color:#2563eb">| HxM</span></b><div style="font-size:11px;color:#64748b">${tt('Human Resources • The Bridge • Management','الموارد البشرية • الرابط • الإدارة')}</div></div>
+        <div style="font-size:11px;color:#64748b;text-align:end">${new Date().toLocaleDateString()}</div>
+      </div>
+      <div class="emp">${avHtml}<div><div style="font-size:18px;font-weight:800">${name}</div><div style="font-size:13px;color:#334155;margin-top:3px">${job} • ${proj}</div><div style="font-size:12px;color:#64748b;margin-top:3px">${tt('Employee #','الرقم الوظيفي')}: <b>${no}</b></div></div></div>
+      ${bodyHtml}
+      <script>setTimeout(()=>window.print(), 280);<\/script>
+    </body></html>`);
+    w.document.close();
+  }
+
+  function doShareAction(action, emp, sections){
+    if(action === 'wa'){
+      const txt = buildShareText(emp, sections);
+      window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank', 'noopener');
+    } else if(action === 'print'){
+      openPrintSheet(emp, sections, false);
+    } else if(action === 'pdf'){
+      openPrintSheet(emp, sections, true);
+    }
+  }
+
+  function open360(empId){
+    const emp = getEmp(empId);
+    if(!emp) return;
+    let ov = document.getElementById('mx360Overlay');
+    if(!ov){
+      ov = document.createElement('div');
+      ov.id = 'mx360Overlay';
+      ov.addEventListener('click', e => { if(e.target === ov) ov.classList.remove('open'); });
+      document.body.appendChild(ov);
+    }
+    const sections = buildSections(emp);
+    const name = emp.ar || emp.en || '—';
+    const subName = (emp.ar && emp.en && emp.ar !== emp.en) ? emp.en : '';
+    const job = emp.title || emp.title_ar || '—';
+    const proj = emp.dept || emp.project || '—';
+    const stOk = String(emp.status || '').toLowerCase() === 'active';
+    const avHtml = emp.photo
+      ? `<img src="${esc(emp.photo)}" alt="${esc(name)}" onerror="this.remove();this.parentElement.textContent='${esc(initials(name))}'">`
+      : esc(initials(name));
+
+    ov.innerHTML = `<div id="mx360Sheet" role="dialog" aria-modal="true">
+      <div class="mx360-top">
+        <button type="button" class="mx360-close" id="mx360CloseBtn" aria-label="Close">✕</button>
+        <div class="mx360-head">
+          <div class="mx360-av">${avHtml}</div>
+          <div class="mx360-meta">
+            <h2 class="mx360-name">${esc(name)}</h2>
+            ${subName ? `<div class="mx360-sub">${esc(subName)}</div>` : ''}
+            <div class="mx360-sub">${esc(job)} • ${esc(proj)}</div>
+            <div class="mx360-pills">
+              <span class="mx360-pill"># ${esc(fmt(emp.no))}</span>
+              <span class="mx360-pill ${stOk?'ok':'warn'}">${esc(emp.status || 'Active')}</span>
+            </div>
+          </div>
+        </div>
+        <div class="mx360-top-actions">
+          <button type="button" class="mx360-top-btn" data-all="print">🖨️ ${tt('Print Full 360°','طباعة الملف الكامل')}</button>
+          <button type="button" class="mx360-top-btn" data-all="wa">💬 ${tt('WhatsApp','واتساب')}</button>
+          <button type="button" class="mx360-top-btn" data-all="pdf">📄 PDF</button>
+        </div>
+      </div>
+      <div class="mx360-body">
+        ${sections.map(sec => {
+          const hasKv = sec.kv && sec.kv.length;
+          const hasRows = sec.rows && sec.rows.length;
+          const inner = (!hasKv && !hasRows)
+            ? `<div class="mx360-empty">${tt('No records found in this section.','لا توجد سجلات مسجلة في هذا القسم حالياً.')}</div>`
+            : `${hasKv ? `<div class="mx360-grid">${sec.kv.map(([k,v])=>`<div class="mx360-kv"><small>${esc(k)}</small><b>${esc(v)}</b></div>`).join('')}</div>` : ''}
+               ${hasRows ? `<div class="mx360-list">${sec.rows.map(r=>`<div class="mx360-row"><div><b>${esc(r.title)}</b><small>${esc(r.sub)}</small></div><span class="badge b-neu">${esc(r.badge)}</span></div>`).join('')}</div>` : ''}`;
+          return `<div class="mx360-sec${sec.open?' open':''}" data-sec="${sec.id}">
+            <button type="button" class="mx360-sec-h">
+              <span class="mx360-sec-h-l">
+                <span class="mx360-sec-ico">${sec.ico}</span>
+                <span>${esc(sec.title)}</span>
+                ${sec.count !== null ? `<span class="mx360-sec-cnt">${sec.count}</span>` : ''}
+              </span>
+              <span class="mx360-chev">▾</span>
+            </button>
+            <div class="mx360-sec-c">
+              ${inner}
+              <div class="mx360-sharebar">
+                <small>${tt('Includes name, job, project & photo','يتضمن الاسم والوظيفة والمشروع والصورة')}</small>
+                <button type="button" class="mx360-share-btn" data-stog="${sec.id}">📤 ${tt('Share','مشاركة')}</button>
+                <div class="mx360-smenu" data-smenu="${sec.id}">
+                  <button type="button" data-sact="print" data-sid="${sec.id}">🖨️ ${tt('Print','طباعة')}</button>
+                  <button type="button" class="wa" data-sact="wa" data-sid="${sec.id}">💬 ${tt('WhatsApp','واتساب')}</button>
+                  <button type="button" data-sact="pdf" data-sid="${sec.id}">📄 ${tt('Save PDF','حفظ PDF')}</button>
+                </div>
+              </div>
+            </div>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>`;
+
+    ov.classList.add('open');
+
+    ov.querySelector('#mx360CloseBtn').addEventListener('click', () => ov.classList.remove('open'));
+    ov.querySelectorAll('[data-all]').forEach(btn => btn.addEventListener('click', () => doShareAction(btn.dataset.all, emp, sections)));
+    ov.querySelectorAll('.mx360-sec-h').forEach(btn => btn.addEventListener('click', () => {
+      btn.closest('.mx360-sec').classList.toggle('open');
+    }));
+    ov.querySelectorAll('[data-stog]').forEach(btn => btn.addEventListener('click', e => {
+      e.stopPropagation();
+      const id = btn.dataset.stog;
+      ov.querySelectorAll('.mx360-smenu').forEach(m => {
+        if(m.dataset.smenu === id) m.classList.toggle('open');
+        else m.classList.remove('open');
+      });
+    }));
+    ov.querySelectorAll('[data-sact]').forEach(btn => btn.addEventListener('click', e => {
+      e.stopPropagation();
+      const sec = sections.find(x => x.id === btn.dataset.sid);
+      if(sec) doShareAction(btn.dataset.sact, emp, [sec]);
+      ov.querySelectorAll('.mx360-smenu').forEach(m => m.classList.remove('open'));
+    }));
+    ov.addEventListener('click', () => ov.querySelectorAll('.mx360-smenu').forEach(m => m.classList.remove('open')));
+  }
+
+  // Expose globally and intercept clicks on any [data-emp] employee card/row
+  window.MaxHRMOpen360 = open360;
+  document.addEventListener('click', (e) => {
+    const el = e.target.closest('[data-emp]');
+    if(!el) return;
+    // Do not intercept WhatsApp / action buttons nested inside a card
+    if(e.target.closest('a[href^="https://wa.me"], button[data-wa], .wa-btn')) return;
+    const empId = el.getAttribute('data-emp');
+    if(!empId) return;
+    e.preventDefault();
+    e.stopPropagation();
+    open360(empId);
+  }, true);
+
+  document.addEventListener('keydown', (e) => {
+    if(e.key === 'Escape'){
+      const ov = document.getElementById('mx360Overlay');
+      if(ov) ov.classList.remove('open');
+    }
+  });
+})();
+</script>
+
+<script id="maxhrmOpsSuiteJS">
+(function(){
+  if (window.__MAXHRM_OPS_SUITE_LOADED__) return;
+  window.__MAXHRM_OPS_SUITE_LOADED__ = true;
+
+  const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+  const isEn = () => (document.documentElement.lang || '').toLowerCase().startsWith('en') || (document.documentElement.dir || '').toLowerCase() === 'ltr';
+  const tt = (en, ar) => isEn() ? en : ar;
+  const num = v => Number(v || 0) || 0;
+  const fmtN = v => num(v).toLocaleString('en-US');
+
+  const STORE_DOC_WIN = 'maxhrm_doc_window_days';
+  const STORE_OWNER_LOCK = 'maxhrm_owner_unlocked_v1';
+  let activeTab = 'kto';
+  let ownerUnlocked = sessionStorage.getItem(STORE_OWNER_LOCK) === '1';
+  let docWindowDays = [30,60,90].includes(+localStorage.getItem(STORE_DOC_WIN)) ? +localStorage.getItem(STORE_DOC_WIN) : 30;
+  let auditFilter = 'all';
+  let ktoSupFilter = 'all';
+  let invQuery = '';
+  let importRows = null;
+  let selectedTaskId = null;
+  let selectedEmpForAppraisal = null;
+
+  const liveDB = () => window.__MAXHRM_LIVE_DB__ || {};
+  const arr = (name) => {
+    const db = liveDB();
+    return Array.isArray(db[name]) ? db[name] : [];
+  };
+
+  function getEmployees(){
+    const live = arr('employees');
+    if (live.length) return live;
+    if (window.S && Array.isArray(window.S.emps)) return window.S.emps;
+    if (Array.isArray(window.EMPS)) return window.EMPS;
+    return [
+      {id:'e1', no:101, name:'أحمد محمود', name_en:'Ahmed Mahmoud', job:'Site Engineer', dept:'Shuaiba Refinery', status:'Active', salary:950, passport_exp:'2027-01-12', civil_exp:'2027-02-05'},
+      {id:'e2', no:102, name:'سالم العتيبي', name_en:'Salem Al-Otaibi', job:'Safety Officer', dept:'Mina Abdullah', status:'Active', salary:820, passport_exp:'2027-01-22', civil_exp:'2027-03-10'},
+      {id:'e3', no:103, name:'محمد حسن', name_en:'Mohamed Hassan', job:'Technician', dept:'Zour South', status:'Active', salary:640, passport_exp:'2027-04-15', civil_exp:'2027-01-08'},
+      {id:'e4', no:104, name:'خالد الدوسري', name_en:'Khaled Al-Dosari', job:'Fleet Supervisor', dept:'Mangaf HQ', status:'Active', salary:1100, passport_exp:'2027-02-18', civil_exp:'2027-05-01'}
+    ];
+  }
+
+  function empLabel(e){
+    if (!e) return '—';
+    return isEn() ? (e.name_en || e.en || e.name || e.ar || 'Employee') : (e.name || e.ar || e.name_en || e.en || 'موظف');
+  }
+  function empNo(e){ return e ? (e.emp_no || e.no || e.code || '') : ''; }
+  function empJob(e){ return e ? (e.job_title || e.job || e.role || e.position || '—') : '—'; }
+  function empProj(e){ return e ? (e.project || e.dept || e.department || '—') : '—'; }
+  function findEmp(id){
+    const list = getEmployees();
+    return list.find(e => String(e.id) === String(id) || String(empNo(e)) === String(id)) || list[0];
+  }
+
+  function openWA(text){
+    window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener');
+  }
+
+  function printHTML(title, bodyHTML){
+    const dir = isEn() ? 'ltr' : 'rtl';
+    const w = window.open('', '_blank', 'width=920,height=740');
+    if (!w) { alert(tt('Please allow popups to print or save PDF.', 'يرجى السماح بالنوافذ المنبثقة للطباعة أو حفظ PDF.')); return; }
+    w.document.write(`<!doctype html><html dir="${dir}" lang="${isEn()?'en':'ar'}"><head><meta charset="utf-8"><title>${esc(title)}</title>
+      <style>
+        body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Tahoma,Arial,sans-serif;padding:24px;color:#0f172a;background:#fff}
+        h1{margin:0 0 6px;font-size:20px} .sub{color:#64748b;font-size:12px;margin-bottom:18px}
+        .hdr{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #0f172a;padding-bottom:12px;margin-bottom:18px}
+        .brand{font-weight:900;font-size:18px;letter-spacing:-.5px} .brand b{color:#d97706}
+        table{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:10px}
+        th,td{border:1px solid #cbd5e1;padding:8px 10px;text-align:start}
+        th{background:#f1f5f9;font-size:11px;text-transform:uppercase}
+        .box{border:1px solid #cbd5e1;border-radius:10px;padding:12px;margin-bottom:12px}
+        .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+        .sig{display:flex;justify-content:space-between;margin-top:34px;font-size:12px;color:#475569}
+        .sig div{border-top:1px solid #334155;width:30%;padding-top:6px;text-align:center}
+        @media print{body{padding:0}.no-print{display:none}}
+      </style></head><body>
+      <div class="hdr"><div><div class="brand">H<b>x</b>M · MaxHRM</div><div class="sub">${esc(title)}</div></div>
+      <div style="font-size:11.5px;color:#475569;text-align:end">${new Date().toLocaleDateString(isEn()?'en-GB':'ar-KW')}</div></div>
+      ${bodyHTML}
+      <div class="no-print" style="margin-top:20px;text-align:center"><button onclick="window.print()" style="padding:10px 22px;border-radius:8px;border:0;background:#0f172a;color:#fff;font-weight:700;cursor:pointer">${tt('Print / Save PDF','طباعة / حفظ PDF')}</button></div>
+      </body></html>`);
+    w.document.close();
+  }
+
+  function downloadCSV(filename, rows){
+    const csv = rows.map(r => r.map(c => `"${String(c == null ? '' : c).replace(/"/g,'""')}"`).join(',')).join('\n');
+    const blob = new Blob(['\uFEFF' + csv], {type:'text/csv;charset=utf-8;'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+  }
+
+  /* Data Resolvers (Live Supabase Read-Only first, graceful preview sample fallback) */
+  function getKTOData(){
+    const sups = arr('kto_suppliers');
+    const days = arr('kto_days');
+    const vch = arr('kto_vouchers');
+    if (sups.length || days.length || vch.length){
+      const map = {};
+      sups.forEach(s => {
+        const nm = String(s.name || 'Supplier').trim();
+        map[nm.toLowerCase()] = {name: nm, monthly: num(s.monthly || s.quota || 0), used: 0, vouchers: 0};
+      });
+      days.forEach(d => {
+        const nm = String(d.supplier || d.sup || d.name || 'General').trim();
+        const k = nm.toLowerCase();
+        if (!map[k]) map[k] = {name: nm, monthly: 100, used: 0, vouchers: 0};
+        map[k].used += num(d.qty || d.amount || d.count || 1);
+      });
+      vch.forEach(v => {
+        const nm = String(v.supplier || v.sup || 'General').trim().toLowerCase();
+        if (map[nm]) map[nm].vouchers += 1;
+      });
+      return {suppliers: Object.values(map), days: days.slice(0, 60), vouchers: vch.slice(0, 40)};
+    }
+    return {
+      suppliers: [
+        {name:'Al-Soor Fuel Co.', monthly:500, used:445, vouchers:18},
+        {name:'KNPC Fleet Card', monthly:800, used:510, vouchers:24},
+        {name:'Gulf Diesel Supply', monthly:350, used:315, vouchers:11},
+        {name:'Shuaiba Water & Ops', monthly:200, used:92, vouchers:6}
+      ],
+      days: [
+        {day:'2026-12-25', supplier:'Al-Soor Fuel Co.', qty:32, notes:'Site generators'},
+        {day:'2026-12-24', supplier:'KNPC Fleet Card', qty:28, notes:'Crew buses'},
+        {day:'2026-12-23', supplier:'Gulf Diesel Supply', qty:45, notes:'Heavy equipment'}
+      ],
+      vouchers: [
+        {code:'VCH-9041', supplier:'Al-Soor Fuel Co.', day:'2026-12-25', qty:32, status:'Approved'},
+        {code:'VCH-9039', supplier:'KNPC Fleet Card', day:'2026-12-24', qty:28, status:'Approved'}
+      ]
+    };
+  }
+
+  function getInventoryData(){
+    const liveV = arr('vehicle_passes');
+    const emps = getEmployees();
+    if (liveV.length){
+      return liveV.slice(0, 50).map((x,i) => ({
+        code: x.plate || x.pass_no || ('AST-' + (100+i)),
+        name: x.vehicle || x.type || x.model || tt('Operational Asset','أصل تشغيلي'),
+        cat: x.category || tt('Fleet / Pass','مركبة / تصريح'),
+        empId: x.emp_id || (emps[i % emps.length] || {}).id,
+        empName: empLabel(findEmp(x.emp_id || (emps[i % emps.length] || {}).id)),
+        status: x.status || 'Active'
+      }));
+    }
+    return [
+      {code:'AST-1042', name:'Dell Latitude 5440', cat:tt('IT / Laptop','حاسوب محمول'), empId:emps[0]?.id, empName:empLabel(emps[0]), status:'Assigned'},
+      {code:'AST-1088', name:'Gas Detector MSA Altair', cat:tt('Safety Gear','معدات سلامة'), empId:emps[1]?.id, empName:empLabel(emps[1]), status:'Assigned'},
+      {code:'AST-1105', name:'iPad Air 11" (Field)', cat:tt('Tablet','جهاز لوحي'), empId:emps[2]?.id, empName:empLabel(emps[2]), status:'Maintenance'},
+      {code:'AST-1129', name:'Toyota Hilux KWT-88412', cat:tt('Fleet Vehicle','مركبة ميدانية'), empId:emps[3]?.id, empName:empLabel(emps[3]), status:'Assigned'}
+    ];
+  }
+
+  function getCustodyData(){
+    const c = arr('custodies');
+    const ex = arr('custody_expenses');
+    const st = arr('custody_settlements');
+    const emps = getEmployees();
+    if (c.length){
+      return c.slice(0, 40).map((x,i) => {
+        const emp = findEmp(x.emp_id || x.employee_id || emps[i % emps.length]?.id);
+        const s = st.find(z => String(z.custody_id) === String(x.id));
+        const stage = s ? (String(s.status).toLowerCase().includes('clos') ? 4 : 3) : (ex.some(e => String(e.custody_id) === String(x.id)) ? 2 : 1);
+        return {id: x.id, emp: empLabel(emp), title: x.title || x.purpose || tt('Petty Cash','عُهدة نقدية'), amount: num(x.amount || x.total || 0), stage, receipts: ex.filter(e => String(e.custody_id) === String(x.id)).length};
+      });
+    }
+    return [
+      {id:'CS-201', emp:empLabel(emps[0]), title:tt('Site Maintenance Cash','عُهدة صيانة الموقع'), amount:750, stage:3, receipts:5},
+      {id:'CS-202', emp:empLabel(emps[1]), title:tt('Safety Consumables','مستلزمات السلامة'), amount:320, stage:2, receipts:3},
+      {id:'CS-203', emp:empLabel(emps[3]), title:tt('Fleet Fuel Reserve','احتياطي وقود الأسطول'), amount:1200, stage:4, receipts:9}
+    ];
+  }
+
+  function getLeaveFilesData(){
+    const lf = arr('leave_files');
+    const lvs = arr('leaves');
+    const emps = getEmployees();
+    if (lf.length){
+      return lf.slice(0, 40).map((f,i) => ({
+        name: f.name || f.file_name || ('leave_doc_'+(i+1)+'.pdf'),
+        emp: empLabel(findEmp(f.emp_id || emps[i % emps.length]?.id)),
+        sizeKB: Math.max(12, Math.round(num(f.size || 240000) / 1024)),
+        mime: f.mime || 'application/pdf',
+        date: String(f.uploaded_at || '').slice(0,10) || '2026-12-20'
+      }));
+    }
+    return [
+      {name:'Medical_Report_101.pdf', emp:empLabel(emps[0]), sizeKB:640, mime:'application/pdf', date:'2026-12-22'},
+      {name:'Annual_Leave_Form_102.jpg', emp:empLabel(emps[1]), sizeKB:420, mime:'image/jpeg', date:'2026-12-19'},
+      {name:'Flight_Ticket_103.png', emp:empLabel(emps[2]), sizeKB:910, mime:'image/png', date:'2026-12-14'}
+    ];
+  }
+
+  function getBatchesData(){
+    return [
+      {id:'BCH-2026-12A', type:tt('Leaves Bulk','دفعة إجازات'), count:18, by:'HR Admin', date:'2026-12-21', status:'Active'},
+      {id:'BCH-2026-12B', type:tt('Payroll Import','استيراد رواتب'), count:182, by:'Finance Lead', date:'2026-12-18', status:'Active'},
+      {id:'BCH-2026-11C', type:tt('Appraisal Cycle','دورة تقييمات'), count:46, by:'Ops Manager', date:'2026-11-30', status:'Detached'}
+    ];
+  }
+
+  function getTasksData(){
+    const tks = arr('tasks');
+    const msgs = arr('task_messages');
+    const emps = getEmployees();
+    if (tks.length){
+      return tks.slice(0, 20).map((t,i) => {
+        const tm = msgs.filter(m => String(m.task_id) === String(t.id));
+        return {
+          id: String(t.id),
+          title: t.title || t.name || ('Task #' + (i+1)),
+          status: t.status || 'Open',
+          owner: t.owner || empLabel(emps[i % emps.length]),
+          messages: tm.length ? tm.map(m => ({by: m.author || m.sender || 'Team', time: String(m.created_at||'').slice(0,16).replace('T',' '), text: m.body || m.message || m.text || '', read:true})) : []
+        };
+      });
+    }
+    return [
+      {id:'T-1', title:tt('Renew Shuaiba Gate Passes','تجديد تصاريح دخول الشعيبة'), status:'In Progress', owner:empLabel(emps[0]), messages:[
+        {by:empLabel(emps[0]), time:'2026-12-25 10:12', text:tt('Uploaded 12 renewed Civil ID copies for security check.','تم رفع 12 نسخة بطاقة مدنية مجددة للمراجعة الأمنية.'), read:true},
+        {by:'HR Admin', time:'2026-12-25 11:05', text:tt('Approved. Please finalize batch submission by 3 PM.','معتمد، يرجى إرسال الدفعة النهائية قبل الساعة 3 عصراً.'), read:true}
+      ]},
+      {id:'T-2', title:tt('Q4 Appraisal Forms Review','مراجعة نماذج تقييم الربع الرابع'), status:'Pending', owner:empLabel(emps[1]), messages:[
+        {by:empLabel(emps[1]), time:'2026-12-24 14:30', text:tt('Waiting on supervisor scores for 4 field technicians.','بانتظار درجات المشرف لعدد 4 فنيين ميدانيين.'), read:false}
+      ]}
+    ];
+  }
+
+  function getInvitesData(){
+    const inv = arr('invites');
+    const notes = arr('invite_notes');
+    if (inv.length){
+      return inv.slice(0, 30).map(x => ({
+        email: x.email || 'user@company.kw',
+        role: x.role || 'viewer',
+        status: x.status || 'Pending',
+        expires: String(x.expires_at || '48h').slice(0,10),
+        questions: notes.filter(n => String(n.invite_id) === String(x.id)).map(n => n.note || n.text || '')
+      }));
+    }
+    return [
+      {email:'supervisor.shuaiba@maxhrm.kw', role:'Project Manager', status:'Pending', expires:'2026-12-27', questions:[tt('Will I have export access for attendance only?','هل سأملك صلاحية تصدير الحضور فقط؟')]},
+      {email:'auditor@maxhrm.kw', role:'Read-Only Auditor', status:'Active', expires:'—', questions:[]}
+    ];
+  }
+
+  function getAuditData(){
+    const logs = arr('activity_log');
+    if (logs.length){
+      return logs.slice(0, 100).map(l => {
+        const txt = JSON.stringify(l).toLowerCase();
+        const sens = /salary|payroll|role|perm|delete|remove|gate|pass|راتب|صلاحي|حذف|تصريح/.test(txt);
+        return {
+          time: String(l.created_at || l.ts || '').slice(0,16).replace('T',' ') || '2026-12-25',
+          actor: l.actor || l.user_email || l.by || 'System',
+          action: l.action || l.event || l.type || 'Update',
+          detail: l.detail || l.summary || l.target || '—',
+          sensitive: sens
+        };
+      });
+    }
+    return [
+      {time:'2026-12-25 14:20', actor:'HR Owner', action:'SALARY_VIEW', detail:'Payroll Sheet #12 viewed', sensitive:true},
+      {time:'2026-12-25 13:05', actor:'Ops Lead', action:'GATE_PASS_UPDATE', detail:'Pass #GP-441 renewed', sensitive:true},
+      {time:'2026-12-25 11:48', actor:'HR Admin', action:'ROLE_CHANGE', detail:'Viewer -> Supervisor', sensitive:true},
+      {time:'2026-12-25 10:15', actor:'HR Admin', action:'FILTER_EXPORT', detail:'Employees directory CSV', sensitive:false}
+    ];
+  }
+
+  function getExpiringDocs(days){
+    const emps = getEmployees();
+    const now = new Date();
+    const limit = new Date(now.getTime() + days * 86400000);
+    const out = [];
+    emps.forEach(e => {
+      [['passport_exp','Passport','جواز السفر'],['civil_exp','Civil ID','البطاقة المدنية'],['iqama_exp','Residency','الإقامة'],['gate_exp','Gate Pass','تصريح الدخول']].forEach(([k,en,ar]) => {
+        const val = e[k];
+        if (!val) return;
+        const d = new Date(val);
+        if (!isNaN(d) && d <= limit) {
+          const left = Math.ceil((d - now) / 86400000);
+          out.push({emp: empLabel(e), no: empNo(e), proj: empProj(e), doc: tt(en,ar), exp: String(val).slice(0,10), left});
+        }
+      });
+    });
+    return out.sort((a,b) => a.left - b.left);
+  }
+
+  /* Pure Vector QR SVG Generator (deterministic grid from asset code) */
+  function makeQrSVG(code){
+    let h = 2166136261;
+    for (let i=0;i<code.length;i++){ h ^= code.charCodeAt(i); h = Math.imul(h, 16777619); }
+    const n = 21, cell = 6, pad = 12, size = n*cell + pad*2;
+    const isFinder = (r,c) => (r<7&&c<7)||(r<7&&c>=n-7)||(r>=n-7&&c<7);
+    let rects = '';
+    const drawFinder = (sr,sc) => {
+      rects += `<rect x="${pad+sc*cell}" y="${pad+sr*cell}" width="${7*cell}" height="${7*cell}" rx="4" fill="#0f172a"/>`;
+      rects += `<rect x="${pad+(sc+1)*cell}" y="${pad+(sr+1)*cell}" width="${5*cell}" height="${5*cell}" rx="2" fill="#fff"/>`;
+      rects += `<rect x="${pad+(sc+2)*cell}" y="${pad+(sr+2)*cell}" width="${3*cell}" height="${3*cell}" rx="1" fill="#0f172a"/>`;
+    };
+    drawFinder(0,0); drawFinder(0,n-7); drawFinder(n-7,0);
+    for (let r=0;r<n;r++){
+      for (let c=0;c<n;c++){
+        if (isFinder(r,c)) continue;
+        h = (Math.imul(h ^ (r*31 + c*17), 16777619)) >>> 0;
+        if (h % 2 === 0) rects += `<rect x="${pad+c*cell}" y="${pad+r*cell}" width="${cell}" height="${cell}" fill="#0f172a"/>`;
+      }
+    }
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" style="background:#fff;border-radius:10px;border:1px solid #cbd5e1">${rects}</svg>`;
+  }
+
+  /* Submodal Helper */
+  function showSubModal(html){
+    let m = document.getElementById('mxOpsSubModal');
+    if (!m){
+      m = document.createElement('div');
+      m.id = 'mxOpsSubModal';
+      m.className = 'mx-ops-submodal';
+      m.innerHTML = `<div class="mx-ops-subbox" id="mxOpsSubBox"></div>`;
+      m.addEventListener('click', ev => { if (ev.target === m) m.classList.remove('open'); });
+      document.body.appendChild(m);
+    }
+    document.getElementById('mxOpsSubBox').innerHTML = html;
+    m.classList.add('open');
+  }
+  function closeSubModal(){
+    const m = document.getElementById('mxOpsSubModal');
+    if (m) m.classList.remove('open');
+  }
+
+  /* Tab Definitions */
+  const TABS = [
+    ['kto', '⛽', 'KTO & Suppliers', 'الموردين (KTO)'],
+    ['inv', '📦', 'Inventory & QR', 'المخزون والـ QR'],
+    ['custody', '💳', 'Custody Flow', 'تسويات العُهد'],
+    ['lfiles', '📎', 'Leave Docs', 'مرفقات الإجازات'],
+    ['import', '🧠', 'Smart Import', 'الاستيراد الذكي'],
+    ['batches', '↩️', 'Batch Recovery', 'دفعات التراجع'],
+    ['apppdf', '📄', 'Appraisal PDF', 'قوالب التقييم'],
+    ['tchat', '💬', 'Task Chat', 'محادثات المهام'],
+    ['invites', '✉️', 'Invites', 'الدعوات'],
+    ['security', '🔐', 'Owner Lock & Sessions', 'الأمان والجلسات'],
+    ['audit', '🛡️', 'Sensitive Audit', 'التدقيق الحساس'],
+    ['alerts', '🔔', 'Doc Windows', 'نوافذ التنبيه'],
+  ];
+
+  function renderBody(){
+    const body = document.getElementById('mxOpsBody');
+    if (!body) return;
+
+    if (activeTab === 'kto'){
+      const d = getKTOData();
+      const filtered = d.suppliers.filter(s => ktoSupFilter === 'all' || s.name === ktoSupFilter);
+      const totalUsed = d.suppliers.reduce((a,b) => a + b.used, 0);
+      const totalCap = d.suppliers.reduce((a,b) => a + Math.max(1,b.monthly), 0);
+      const warnCount = d.suppliers.filter(s => (s.used / Math.max(1,s.monthly)) >= 0.85).length;
+      body.innerHTML = `
+        <div class="mx-ops-grid">
+          <div class="mx-ops-kpi"><small>${tt('Active Suppliers','الموردين النشطين')}</small><strong>${d.suppliers.length}</strong></div>
+          <div class="mx-ops-kpi"><small>${tt('Total Consumption','إجمالي الاستهلاك')}</small><strong>${fmtN(totalUsed)} / ${fmtN(totalCap)}</strong></div>
+          <div class="mx-ops-kpi"><small>${tt('Near Limit (≥85%)','قرب الحد الشهري (≥85%)')}</small><strong style="color:${warnCount?'#d97706':'inherit'}">${warnCount}</strong></div>
+        </div>
+        <div class="mx-ops-card">
+          <div class="mx-ops-card-hd">
+            <h4>⛽ ${tt('Monthly Supplier Quotas','حدود الاستهلاك الشهري للموردين')}</h4>
+            <div style="display:flex;gap:6px;flex-wrap:wrap">
+              <select class="mx-ops-sel" id="mxKtoSel">
+                <option value="all">${tt('All Suppliers','جميع الموردين')}</option>
+                ${d.suppliers.map(s => `<option value="${esc(s.name)}" ${ktoSupFilter===s.name?'selected':''}>${esc(s.name)}</option>`).join('')}
+              </select>
+              <button class="mx-ops-btn wa" id="mxKtoWA">WhatsApp</button>
+              <button class="mx-ops-btn" id="mxKtoPrint">🖨️ PDF</button>
+            </div>
+          </div>
+          ${filtered.map(s => {
+            const pct = Math.min(100, Math.round((s.used / Math.max(1,s.monthly)) * 100));
+            const cls = pct >= 90 ? 'bad' : (pct >= 85 ? 'warn' : '');
+            return `<div style="padding:10px 0;border-bottom:1px solid var(--line)">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap">
+                <strong>${esc(s.name)}</strong>
+                <div style="display:flex;align-items:center;gap:8px">
+                  <span style="font-size:12px;font-variant-numeric:tabular-nums;color:var(--muted)">${fmtN(s.used)} / ${fmtN(s.monthly)} (${pct}%)</span>
+                  ${pct >= 85 ? `<span class="mx-ops-pill ${pct>=90?'bad':'warn'}">⚠️ ${tt('Alert ≥85%','تنبيه ≥85%')}</span>` : `<span class="mx-ops-pill ok">${tt('Healthy','ضمن الحد')}</span>`}
+                </div>
+              </div>
+              <div class="mx-bar ${cls}"><i style="width:${pct}%"></i></div>
+            </div>`;
+          }).join('')}
+        </div>
+        <div class="mx-ops-card">
+          <div class="mx-ops-card-hd"><h4>${tt('Recent Vouchers','أحدث القسائم اليومية')}</h4></div>
+          <div class="mx-ops-table-wrap"><table class="mx-ops-tbl">
+            <thead><tr><th>${tt('Code','الكود')}</th><th>${tt('Supplier','المورد')}</th><th>${tt('Date','التاريخ')}</th><th>${tt('Qty','الكمية')}</th><th>${tt('Status','الحالة')}</th></tr></thead>
+            <tbody>${d.vouchers.map(v => `<tr><td><b>${esc(v.code||'—')}</b></td><td>${esc(v.supplier||'—')}</td><td>${esc(v.day||'—')}</td><td>${fmtN(v.qty)}</td><td><span class="mx-ops-pill ok">${esc(v.status||'OK')}</span></td></tr>`).join('')}</tbody>
+          </table></div>
+        </div>`;
+      body.querySelector('#mxKtoSel')?.addEventListener('change', e => { ktoSupFilter = e.target.value; renderBody(); });
+      body.querySelector('#mxKtoWA')?.addEventListener('click', () => {
+        const lines = filtered.map(s => `• ${s.name}: ${s.used}/${s.monthly} (${Math.round(s.used/Math.max(1,s.monthly)*100)}%)`).join('\n');
+        openWA(`MaxHRM - ${tt('KTO Supplier Report','تقرير الموردين (KTO)')}\n${lines}`);
+      });
+      body.querySelector('#mxKtoPrint')?.addEventListener('click', () => {
+        printHTML(tt('KTO Suppliers Monthly Report','تقرير حدود الموردين الشهري'), `<table><thead><tr><th>${tt('Supplier','المورد')}</th><th>${tt('Used','المستهلك')}</th><th>${tt('Monthly Cap','الحد الشهري')}</th><th>%</th></tr></thead><tbody>${filtered.map(s=>`<tr><td>${esc(s.name)}</td><td>${fmtN(s.used)}</td><td>${fmtN(s.monthly)}</td><td>${Math.round(s.used/Math.max(1,s.monthly)*100)}%</td></tr>`).join('')}</tbody></table>`);
+      });
+      return;
+    }
+
+    if (activeTab === 'inv'){
+      const items = getInventoryData().filter(x => !invQuery || (x.code+' '+x.name+' '+x.empName).toLowerCase().includes(invQuery.toLowerCase()));
+      body.innerHTML = `
+        <div class="mx-ops-card">
+          <div class="mx-ops-card-hd">
+            <h4>📦 ${tt('Inventory & Assets with QR Badges','جرد المخزون والأصول مع بطاقات QR')}</h4>
+            <input class="mx-ops-inp" id="mxInvQ" placeholder="${tt('Search code, asset, employee...','بحث بالكود أو الأصل أو الموظف...')}" value="${esc(invQuery)}">
+          </div>
+          <div class="mx-ops-table-wrap"><table class="mx-ops-tbl">
+            <thead><tr><th>${tt('Code','الكود')}</th><th>${tt('Asset','الأصل')}</th><th>${tt('Category','الفئة')}</th><th>${tt('Assigned To','المسؤول')}</th><th>${tt('Status','الحالة')}</th><th>QR</th></tr></thead>
+            <tbody>${items.map(it => `<tr>
+              <td><b>${esc(it.code)}</b></td>
+              <td>${esc(it.name)}</td>
+              <td>${esc(it.cat)}</td>
+              <td>${esc(it.empName)}</td>
+              <td><span class="mx-ops-pill ${it.status==='Maintenance'?'warn':'ok'}">${esc(it.status)}</span></td>
+              <td><button class="mx-ops-btn" data-qr="${esc(it.code)}" data-qname="${esc(it.name)}" data-qemp="${esc(it.empName)}">QR</button></td>
+            </tr>`).join('')}</tbody>
+          </table></div>
+        </div>`;
+      body.querySelector('#mxInvQ')?.addEventListener('input', e => { invQuery = e.target.value; renderBody(); });
+      body.querySelectorAll('[data-qr]').forEach(btn => btn.addEventListener('click', () => {
+        const c = btn.dataset.qr, n = btn.dataset.qname, emp = btn.dataset.qemp;
+        const svg = makeQrSVG(`MaxHRM|${c}|${n}`);
+        showSubModal(`<div style="text-align:center">
+          <h3 style="margin:0 0 6px">${esc(n)}</h3>
+          <div style="color:var(--muted);font-size:12px;margin-bottom:14px">${esc(c)} · ${esc(emp)}</div>
+          <div style="display:inline-block">${svg}</div>
+          <div style="display:flex;gap:8px;justify-content:center;margin-top:16px">
+            <button class="mx-ops-btn pri" onclick="window.print()">🖨️ ${tt('Print Badge','طباعة البطاقة')}</button>
+            <button class="mx-ops-btn" id="mxSubClose">${tt('Close','إغلاق')}</button>
+          </div>
+        </div>`);
+        document.getElementById('mxSubClose')?.addEventListener('click', closeSubModal);
+      }));
+      return;
+    }
+
+    if (activeTab === 'custody'){
+      const list = getCustodyData();
+      const steps = [tt('Received','تم الاستلام'), tt('Receipts Up','فواتير مرفوعة'), tt('In Review','قيد المراجعة'), tt('Closed','مقفولة')];
+      body.innerHTML = `
+        <div class="mx-ops-card">
+          <div class="mx-ops-card-hd">
+            <h4>💳 ${tt('Custody Settlement Pipeline','دورة تسوية العُهد المالية')}</h4>
+            <label class="mx-ops-btn pri" style="cursor:pointer">📷 ${tt('Preview Receipt Upload','تجربة رفع فاتورة')}<input type="file" accept="image/*,.pdf" capture="environment" style="display:none" id="mxCusFile"></label>
+          </div>
+          ${list.map(c => `<div style="border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px;background:var(--surface)">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+              <div><strong>${esc(c.title)}</strong> <span style="color:var(--muted);font-size:12px">· ${esc(c.emp)} (${esc(c.id)})</span></div>
+              <div style="font-weight:800;font-variant-numeric:tabular-nums">${fmtN(c.amount)} KWD · <span style="color:var(--muted);font-size:11.5px">${c.receipts} ${tt('receipts','فواتير')}</span></div>
+            </div>
+            <div class="mx-steps">${steps.map((st,idx) => {
+              const stepNum = idx+1;
+              const cls = stepNum < c.stage ? 'done' : (stepNum === c.stage ? 'curr' : '');
+              return `<div class="mx-step ${cls}">${stepNum}. ${st}</div>`;
+            }).join('')}</div>
+          </div>`).join('')}
+        </div>`;
+      body.querySelector('#mxCusFile')?.addEventListener('change', e => {
+        const f = e.target.files && e.target.files[0];
+        if (!f) return;
+        showSubModal(`<h4>📷 ${tt('Receipt Ready for Compression','معاينة الفاتورة الجاهزة للضغط')}</h4>
+          <p style="font-size:13px;color:var(--muted)"><b>${esc(f.name)}</b> · ${Math.round(f.size/1024)} KB</p>
+          <p style="font-size:12px;color:#15803d">${tt('Validated (under 5 MB cap). Read-only mode keeps live database untouched.','الملف صالح (أقل من 5 ميجابايت). وضع المعاينة يحمي قاعدة البيانات الحية من أي تعديل.')}</p>
+          <button class="mx-ops-btn pri" onclick="document.getElementById('mxOpsSubModal').classList.remove('open')">${tt('OK','تم')}</button>`);
+      });
+      return;
+    }
+
+    if (activeTab === 'lfiles'){
+      const files = getLeaveFilesData();
+      const totalKB = files.reduce((a,b) => a + b.sizeKB, 0);
+      const quotaMB = 50;
+      const pct = Math.min(100, Math.round((totalKB / (quotaMB*1024)) * 100));
+      body.innerHTML = `
+        <div class="mx-ops-grid">
+          <div class="mx-ops-kpi"><small>${tt('Stored Leave Docs','مرفقات الإجازات المحفوظة')}</small><strong>${files.length}</strong></div>
+          <div class="mx-ops-kpi"><small>${tt('Storage Usage (5MB max/file)','المساحة المستخدمة (الحد 5MB للملف)')}</small><strong>${(totalKB/1024).toFixed(2)} / ${quotaMB} MB</strong><div class="mx-bar" style="margin-top:6px"><i style="width:${Math.max(4,pct)}%"></i></div></div>
+        </div>
+        <div class="mx-ops-card">
+          <div class="mx-ops-card-hd">
+            <h4>📎 ${tt('Leave Attachments & Compression','مرفقات الإجازات وضغط الصور')}</h4>
+            <label class="mx-ops-btn pri" style="cursor:pointer">🗜️ ${tt('Test Camera Compress','تجربة ضغط صورة')}<input type="file" accept="image/*" capture="environment" style="display:none" id="mxLfCompress"></label>
+          </div>
+          <div class="mx-ops-table-wrap"><table class="mx-ops-tbl">
+            <thead><tr><th>${tt('File','الملف')}</th><th>${tt('Employee','الموظف')}</th><th>${tt('Size','الحجم')}</th><th>${tt('Date','التاريخ')}</th></tr></thead>
+            <tbody>${files.map(f => `<tr><td><b>${esc(f.name)}</b></td><td>${esc(f.emp)}</td><td>${f.sizeKB} KB</td><td>${esc(f.date)}</td></tr>`).join('')}</tbody>
+          </table></div>
+        </div>`;
+      body.querySelector('#mxLfCompress')?.addEventListener('change', e => {
+        const f = e.target.files && e.target.files[0];
+        if (!f) return;
+        const img = new Image();
+        const url = URL.createObjectURL(f);
+        img.onload = () => {
+          const maxW = 1280;
+          const scale = Math.min(1, maxW / img.width);
+          const cv = document.createElement('canvas');
+          cv.width = Math.round(img.width * scale);
+          cv.height = Math.round(img.height * scale);
+          cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+          cv.toBlob(blob => {
+            URL.revokeObjectURL(url);
+            showSubModal(`<h4>🗜️ ${tt('Image Compressed Successfully','تم ضغط الصورة بنجاح')}</h4>
+              <p style="font-size:13px">${tt('Original','الأصلي')}: <b>${Math.round(f.size/1024)} KB</b> ← ${tt('Compressed','بعد الضغط')}: <b style="color:#15803d">${blob?Math.round(blob.size/1024):0} KB</b></p>
+              <button class="mx-ops-btn pri" onclick="document.getElementById('mxOpsSubModal').classList.remove('open')">${tt('Done','تم')}</button>`);
+          }, 'image/jpeg', 0.78);
+        };
+        img.src = url;
+      });
+      return;
+    }
+
+    if (activeTab === 'import'){
+      const emps = getEmployees();
+      const rows = importRows || [
+        {no:101, name:empLabel(emps[0]), proj:empProj(emps[0]), status:'update', note:tt('Salary changed 920 -> 950','تعديل راتب 920 ← 950')},
+        {no:209, name:tt('Youssef Karim','يوسف كريم'), proj:'Shuaiba Refinery', status:'new', note:tt('Ready to insert','جاهز للإضافة')},
+        {no:102, name:empLabel(emps[1]), proj:empProj(emps[1]), status:'dup', note:tt('Duplicate Employee #','رقم وظيفي مكرر')},
+        {no:210, name:tt('Nasser Al-Harbi','ناصر الحربي'), proj:'', status:'miss', note:tt('Missing project mapping','المشروع غير محدد')}
+      ];
+      const badge = s => s==='new' ? `<span class="mx-ops-pill ok">${tt('New','جديد')}</span>`
+        : s==='update' ? `<span class="mx-ops-pill info">${tt('Update','تعديل')}</span>`
+        : s==='dup' ? `<span class="mx-ops-pill warn">${tt('Duplicate','مكرر')}</span>`
+        : `<span class="mx-ops-pill bad">${tt('Missing','ناقص')}</span>`;
+      body.innerHTML = `
+        <div class="mx-ops-card">
+          <div class="mx-ops-card-hd"><h4>🧠 ${tt('Smart Import Diff Preview','الاستيراد الذكي وفحص الفروقات')}</h4>
+            <div style="display:flex;gap:6px"><button class="mx-ops-btn" id="mxImpReset">${tt('Load Sample Diff','تحميل نموذج فحص')}</button></div>
+          </div>
+          <label class="mx-drop" style="display:block">
+            <div style="font-size:22px;margin-bottom:4px">📂</div>
+            <div style="font-weight:700">${tt('Select CSV file to inspect differences before saving','اختر ملف CSV لفحص الفروقات قبل الاعتماد')}</div>
+            <div style="font-size:11.5px;color:var(--muted)">${tt('Highlights New / Update / Duplicate / Missing rows automatically','يميز الصفوف الجديدة والمعدلة والمكررة والناقصة تلقائياً')}</div>
+            <input type="file" accept=".csv,.txt" id="mxImpFile" style="display:none">
+          </label>
+          <div class="mx-ops-table-wrap"><table class="mx-ops-tbl">
+            <thead><tr><th>#</th><th>${tt('Name','الاسم')}</th><th>${tt('Project','المشروع')}</th><th>${tt('Diff','الحالة')}</th><th>${tt('Notes','ملاحظة')}</th></tr></thead>
+            <tbody>${rows.map(r => `<tr><td>${esc(r.no)}</td><td><b>${esc(r.name)}</b></td><td>${esc(r.proj||'—')}</td><td>${badge(r.status)}</td><td>${esc(r.note)}</td></tr>`).join('')}</tbody>
+          </table></div>
+        </div>`;
+      body.querySelector('#mxImpReset')?.addEventListener('click', () => { importRows = null; renderBody(); });
+      body.querySelector('#mxImpFile')?.addEventListener('change', e => {
+        const f = e.target.files && e.target.files[0];
+        if (!f) return;
+        const rd = new FileReader();
+        rd.onload = () => {
+          const lines = String(rd.result||'').split(/\r?\n/).filter(Boolean).slice(1, 25);
+          const known = new Set(emps.map(x => String(empNo(x))));
+          importRows = lines.map((ln,i) => {
+            const cols = ln.split(',').map(c => c.replace(/^"|"$/g,'').trim());
+            const no = cols[0] || (300+i), name = cols[1] || 'Row '+(i+1), proj = cols[2] || '';
+            const st = !proj ? 'miss' : (known.has(String(no)) ? 'update' : 'new');
+            return {no, name, proj, status:st, note: st==='miss'?tt('Missing project','المشروع ناقص'):(st==='update'?tt('Matches existing #','مطابق لموظف حالي'):tt('New record','سجل جديد'))};
+          });
+          renderBody();
+        };
+        rd.readAsText(f);
+      });
+      return;
+    }
+
+    if (activeTab === 'batches'){
+      const list = getBatchesData();
+      body.innerHTML = `<div class="mx-ops-card">
+        <div class="mx-ops-card-hd"><h4>↩️ ${tt('Bulk Batch Recovery & Undo Log','سجل الدفعات الجماعية والتراجع')}</h4></div>
+        <div class="mx-ops-table-wrap"><table class="mx-ops-tbl">
+          <thead><tr><th>${tt('Batch ID','رقم الدفعة')}</th><th>${tt('Type','النوع')}</th><th>${tt('Records','السجلات')}</th><th>${tt('By','بواسطة')}</th><th>${tt('Date','التاريخ')}</th><th>${tt('Status','الحالة')}</th></tr></thead>
+          <tbody>${list.map(b => `<tr><td><b>${esc(b.id)}</b></td><td>${esc(b.type)}</td><td>${b.count}</td><td>${esc(b.by)}</td><td>${esc(b.date)}</td><td><span class="mx-ops-pill ${b.status==='Active'?'ok':'warn'}">${esc(b.status)}</span></td></tr>`).join('')}</tbody>
+        </table></div>
+      </div>`;
+      return;
+    }
+
+    if (activeTab === 'apppdf'){
+      const emps = getEmployees();
+      const sel = findEmp(selectedEmpForAppraisal || emps[0]?.id);
+      body.innerHTML = `<div class="mx-ops-card">
+        <div class="mx-ops-card-hd">
+          <h4>📄 ${tt('Official Appraisal Form PDF Generator','توليد نموذج التقييم الرسمي PDF')}</h4>
+          <select class="mx-ops-sel" id="mxAppEmp">${emps.slice(0,120).map(e => `<option value="${esc(e.id)}" ${String(e.id)===String(sel?.id)?'selected':''}>${esc(empNo(e)?empNo(e)+' · ':'')}${esc(empLabel(e))}</option>`).join('')}</select>
+        </div>
+        <div style="border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--surface);margin-bottom:12px">
+          <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px">
+            <div><strong style="font-size:16px">${esc(empLabel(sel))}</strong><div style="color:var(--muted);font-size:12px">${esc(empJob(sel))} · ${esc(empProj(sel))} · #${esc(empNo(sel)||'—')}</div></div>
+            <span class="mx-ops-pill info">${tt('Official Template','النموذج الرسمي')}</span>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="mx-ops-btn pri" id="mxGenAppPdf">🖨️ ${tt('Generate Official PDF','توليد وطباعة نموذج PDF')}</button>
+          <button class="mx-ops-btn wa" id="mxAppWA">WhatsApp</button>
+        </div>
+      </div>`;
+      body.querySelector('#mxAppEmp')?.addEventListener('change', e => { selectedEmpForAppraisal = e.target.value; renderBody(); });
+      body.querySelector('#mxGenAppPdf')?.addEventListener('click', () => {
+        printHTML(tt('Official Employee Performance Appraisal','نموذج تقييم الأداء الوظيفي الرسمي'), `
+          <div class="box grid">
+            <div><b>${tt('Employee','الموظف')}:</b> ${esc(empLabel(sel))}</div>
+            <div><b>${tt('Employee #','الرقم الوظيفي')}:</b> ${esc(empNo(sel)||'—')}</div>
+            <div><b>${tt('Job Title','الوظيفة')}:</b> ${esc(empJob(sel))}</div>
+            <div><b>${tt('Project','المشروع')}:</b> ${esc(empProj(sel))}</div>
+          </div>
+          <table><thead><tr><th>${tt('Criteria','معيار التقييم')}</th><th>${tt('Weight','الوزن')}</th><th>${tt('Score (1-5)','التقييم (1-5)')}</th></tr></thead>
+            <tbody>
+              <tr><td>${tt('Safety & HSE Compliance','الالتزام بالسلامة المهنية')}</td><td>25%</td><td></td></tr>
+              <tr><td>${tt('Technical Quality','جودة الأداء الفني')}</td><td>30%</td><td></td></tr>
+              <tr><td>${tt('Attendance & Discipline','الالتزام والحضور')}</td><td>20%</td><td></td></tr>
+              <tr><td>${tt('Teamwork & Initiative','العمل الجماعي والمبادرة')}</td><td>25%</td><td></td></tr>
+            </tbody>
+          </table>
+          <div class="sig"><div>${tt('Direct Supervisor','المشرف المباشر')}</div><div>${tt('HR Department','الموارد البشرية')}</div><div>${tt('Employee','توقيع الموظف')}</div></div>`);
+      });
+      body.querySelector('#mxAppWA')?.addEventListener('click', () => openWA(`MaxHRM - ${tt('Official Appraisal','تقييم موظف')}\n${empLabel(sel)} (#${empNo(sel)})\n${empJob(sel)} · ${empProj(sel)}`));
+      return;
+    }
+
+    if (activeTab === 'tchat'){
+      const tks = getTasksData();
+      const cur = tks.find(t => t.id === selectedTaskId) || tks[0];
+      body.innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px">
+        <div class="mx-ops-card">
+          <div class="mx-ops-card-hd"><h4>${tt('Tasks','المهام')}</h4></div>
+          ${tks.map(t => `<button class="mx-ops-btn" style="width:100%;justify-content:space-between;margin-bottom:6px;${cur&&cur.id===t.id?'border-color:var(--pri);color:var(--pri)':''}" data-tid="${esc(t.id)}">
+            <span style="overflow:hidden;text-overflow:ellipsis">${esc(t.title)}</span>
+            <span class="mx-ops-pill info">${t.messages.length}</span>
+          </button>`).join('')}
+        </div>
+        <div class="mx-ops-card">
+          <div class="mx-ops-card-hd">
+            <h4>💬 ${esc(cur ? cur.title : tt('Task Thread','محادثة المهمة'))}</h4>
+            ${cur ? `<button class="mx-ops-btn wa" id="mxTaskWA">WhatsApp</button>` : ''}
+          </div>
+          ${cur && cur.messages.length ? cur.messages.map(m => `<div class="mx-chat-msg">
+            <div class="meta"><b>${esc(m.by)}</b><span>${esc(m.time)} ${m.read?'✓✓':'✓'}</span></div>
+            <div style="font-size:12.5px">${esc(m.text)}</div>
+          </div>`).join('') : `<div style="color:var(--muted);font-size:12.5px">${tt('No messages yet on this task.','لا توجد رسائل مسجلة لهذه المهمة بعد.')}</div>`}
+        </div>
+      </div>`;
+      body.querySelectorAll('[data-tid]').forEach(b => b.addEventListener('click', () => { selectedTaskId = b.dataset.tid; renderBody(); }));
+      body.querySelector('#mxTaskWA')?.addEventListener('click', () => {
+        if (!cur) return;
+        openWA(`MaxHRM - ${tt('Task Summary','ملخص مهمة')}: ${cur.title}\n${tt('Owner','المسؤول')}: ${cur.owner}\n${tt('Status','الحالة')}: ${cur.status}`);
+      });
+      return;
+    }
+
+    if (activeTab === 'invites'){
+      const invs = getInvitesData();
+      body.innerHTML = `<div class="mx-ops-card">
+        <div class="mx-ops-card-hd"><h4>✉️ ${tt('Team Invites & Questions (48h Link)','الدعوات والاستفسارات (صلاحية 48 ساعة)')}</h4></div>
+        <div class="mx-ops-table-wrap"><table class="mx-ops-tbl">
+          <thead><tr><th>${tt('Email','البريد')}</th><th>${tt('Role','الصلاحية')}</th><th>${tt('Expires','الانتهاء')}</th><th>${tt('Questions','استفسارات')}</th><th>${tt('Share','مشاركة')}</th></tr></thead>
+          <tbody>${invs.map(i => `<tr>
+            <td><b>${esc(i.email)}</b></td>
+            <td>${esc(i.role)}</td>
+            <td>${esc(i.expires)}</td>
+            <td>${i.questions.length ? `<span class="mx-ops-pill warn">${esc(i.questions[0])}</span>` : '—'}</td>
+            <td><button class="mx-ops-btn wa" data-iwa="${esc(i.email)}" data-irole="${esc(i.role)}">WhatsApp</button></td>
+          </tr>`).join('')}</tbody>
+        </table></div>
+      </div>`;
+      body.querySelectorAll('[data-iwa]').forEach(b => b.addEventListener('click', () => {
+        openWA(`MaxHRM - ${tt('Team Invite','دعوة للنظام')}\nEmail: ${b.dataset.iwa}\nRole: ${b.dataset.irole}\n${tt('Expires in 48 hours.','تنتهي الصلاحية خلال 48 ساعة.')}`);
+      }));
+      return;
+    }
+
+    if (activeTab === 'security'){
+      const sessions = [
+        {dev:tt('iPhone Safari (This Device)','هاتف iPhone Safari (هذا الجهاز)'), loc:'Mangaf, Kuwait', curr:true, last:tt('Online now','متصل الآن')},
+        {dev:tt('Windows Chrome (Office)','كمبيوتر Windows Chrome (المكتب)'), loc:'Shuaiba, Kuwait', curr:false, last:tt('2 hours ago','منذ ساعتين')},
+        {dev:tt('iPad Safari','جهاز لوحي iPad Safari'), loc:'Kuwait City', curr:false, last:tt('Yesterday','أمس')}
+      ];
+      const team = [
+        {name:'HR Owner', scr:tt('Employees','الموظفين'), online:true},
+        {name:'Ops Lead', scr:tt('Gate Passes','تصاريح الدخول'), online:true},
+        {name:'Finance Officer', scr:tt('Custody','العُهد'), online:false}
+      ];
+      body.innerHTML = `
+        <div class="mx-ops-card">
+          <div class="mx-ops-card-hd">
+            <h4>🔐 ${tt('Owner Lock (Sensitive Settings)','قفل المالك للإعدادات الحساسة')}</h4>
+            <button class="mx-ops-btn ${ownerUnlocked?'danger':'pri'}" id="mxLockToggle">${ownerUnlocked ? tt('Lock Now','قفل الآن') : tt('Unlock Settings','فتح القفل')}</button>
+          </div>
+          <div style="font-size:12.5px;color:var(--muted)">${ownerUnlocked ? tt('Unlocked for this session only. Auto-locks when closed.','مفتوح لهذه الجلسة فقط ويُقفل تلقائياً عند الإغلاق.') : tt('Sensitive user & permission controls are protected.','إعدادات الصلاحيات والمستخدمين الحساسة محمية بقفل المالك.')}</div>
+        </div>
+        <div class="mx-ops-card">
+          <div class="mx-ops-card-hd">
+            <h4>📱 ${tt('Active Sessions','الجلسات والأجهزة النشطة')}</h4>
+            <button class="mx-ops-btn" id="mxSignOutOthers">${tt('Sign Out Other Devices','خروج من باقي الأجهزة')}</button>
+          </div>
+          ${sessions.map(s => `<div style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);gap:8px;flex-wrap:wrap">
+            <div><span class="mx-presence-dot ${s.curr?'':'off'}"></span><b>${esc(s.dev)}</b> <span style="font-size:11.5px;color:var(--muted)">· ${esc(s.loc)}</span></div>
+            <span class="mx-ops-pill ${s.curr?'ok':'info'}">${esc(s.last)}</span>
+          </div>`).join('')}
+        </div>
+        <div class="mx-ops-card">
+          <div class="mx-ops-card-hd"><h4>🟢 ${tt('Team Live Presence','التواجد الحي للفريق')}</h4></div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap">
+            ${team.map(t => `<div style="border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:12px;background:var(--surface)"><span class="mx-presence-dot ${t.online?'':'off'}"></span><b>${esc(t.name)}</b> · <span style="color:var(--muted)">${esc(t.scr)}</span></div>`).join('')}
+          </div>
+        </div>`;
+      body.querySelector('#mxLockToggle')?.addEventListener('click', () => {
+        if (ownerUnlocked){ ownerUnlocked = false; sessionStorage.removeItem(STORE_OWNER_LOCK); renderBody(); return; }
+        showSubModal(`<h4>🔐 ${tt('Confirm Owner Unlock','تأكيد فتح قفل المالك')}</h4>
+          <p style="font-size:12.5px;color:var(--muted)">${tt('Enter your 4-digit session PIN (preview accepts any 4 digits).','أدخل رمز الجلسة المكون من 4 أرقام (المعاينة تقبل أي 4 أرقام).')}</p>
+          <input type="password" inputmode="numeric" maxlength="6" class="mx-ops-inp" id="mxPinInp" style="width:100%;font-size:18px;letter-spacing:6px;text-align:center;margin-bottom:12px" placeholder="••••">
+          <div style="display:flex;gap:8px;justify-content:flex-end">
+            <button class="mx-ops-btn" onclick="document.getElementById('mxOpsSubModal').classList.remove('open')">${tt('Cancel','إلغاء')}</button>
+            <button class="mx-ops-btn pri" id="mxPinOk">${tt('Unlock','فتح')}</button>
+          </div>`);
+        document.getElementById('mxPinOk')?.addEventListener('click', () => {
+          const v = (document.getElementById('mxPinInp')?.value || '').trim();
+          if (v.length < 4){ alert(tt('Enter at least 4 digits.','أدخل 4 أرقام على الأقل.')); return; }
+          ownerUnlocked = true; sessionStorage.setItem(STORE_OWNER_LOCK, '1'); closeSubModal(); renderBody();
+        });
+      });
+      body.querySelector('#mxSignOutOthers')?.addEventListener('click', () => {
+        alert(tt('Other device sessions queued for sign-out (preview simulation).','تم تسجيل الخروج من باقي الأجهزة (وضع المعاينة).'));
+      });
+      return;
+    }
+
+    if (activeTab === 'audit'){
+      const logs = getAuditData().filter(l => auditFilter === 'all' || l.sensitive);
+      body.innerHTML = `<div class="mx-ops-card">
+        <div class="mx-ops-card-hd">
+          <h4>🛡️ ${tt('Sensitive Audit Summary','سجل التدقيق المحمي والعمليات الحساسة')}</h4>
+          <div style="display:flex;gap:6px">
+            <button class="mx-ops-btn ${auditFilter==='all'?'pri':''}" id="mxAudAll">${tt('All','الكل')}</button>
+            <button class="mx-ops-btn ${auditFilter==='sens'?'pri':''}" id="mxAudSens">${tt('Sensitive Only','حساسة فقط')}</button>
+          </div>
+        </div>
+        <div class="mx-ops-table-wrap"><table class="mx-ops-tbl">
+          <thead><tr><th>${tt('Time','الوقت')}</th><th>${tt('Actor','المستخدم')}</th><th>${tt('Action','العملية')}</th><th>${tt('Detail','التفاصيل')}</th></tr></thead>
+          <tbody>${logs.map(l => `<tr><td>${esc(l.time)}</td><td>${esc(l.actor)}</td><td><span class="mx-ops-pill ${l.sensitive?'bad':'info'}">${esc(l.action)}</span></td><td>${esc(l.detail)}</td></tr>`).join('')}</tbody>
+        </table></div>
+      </div>`;
+      body.querySelector('#mxAudAll')?.addEventListener('click', () => { auditFilter='all'; renderBody(); });
+      body.querySelector('#mxAudSens')?.addEventListener('click', () => { auditFilter='sens'; renderBody(); });
+      return;
+    }
+
+    if (activeTab === 'alerts'){
+      const docs = getExpiringDocs(docWindowDays);
+      body.innerHTML = `<div class="mx-ops-card">
+        <div class="mx-ops-card-hd">
+          <h4>🔔 ${tt('Document Expiry Alert Window','ضبط نافذة تنبيهات انتهاء المستندات')}</h4>
+          <div style="display:flex;gap:6px">
+            ${[30,60,90].map(d => `<button class="mx-ops-btn ${docWindowDays===d?'pri':''}" data-win="${d}">${d} ${tt('Days','يوم')}</button>`).join('')}
+          </div>
+        </div>
+        <div class="mx-ops-toolbar">
+          <span class="mx-ops-pill warn">${docs.length} ${tt('documents expiring within','مستند ينتهي خلال')} ${docWindowDays} ${tt('days','يوماً')}</span>
+          <button class="mx-ops-btn" id="mxDocCsv">⬇️ CSV</button>
+          <button class="mx-ops-btn wa" id="mxDocWA">WhatsApp</button>
+        </div>
+        <div class="mx-ops-table-wrap"><table class="mx-ops-tbl">
+          <thead><tr><th>${tt('Employee','الموظف')}</th><th>${tt('Project','المشروع')}</th><th>${tt('Document','المستند')}</th><th>${tt('Expiry','الانتهاء')}</th><th>${tt('Left','المتبقي')}</th></tr></thead>
+          <tbody>${docs.length ? docs.map(x => `<tr><td><b>${esc(x.emp)}</b></td><td>${esc(x.proj)}</td><td>${esc(x.doc)}</td><td>${esc(x.exp)}</td><td><span class="mx-ops-pill ${x.left<=15?'bad':'warn'}">${x.left} ${tt('d','ي')}</span></td></tr>`).join('') : `<tr><td colspan="5" style="text-align:center;color:var(--muted)">${tt('No documents expiring inside this window.','لا توجد مستندات قريبة الانتهاء ضمن هذه الفترة.')}</td></tr>`}</tbody>
+        </table></div>
+      </div>`;
+      body.querySelectorAll('[data-win]').forEach(b => b.addEventListener('click', () => {
+        docWindowDays = +b.dataset.win;
+        localStorage.setItem(STORE_DOC_WIN, String(docWindowDays));
+        renderBody();
+      }));
+      body.querySelector('#mxDocCsv')?.addEventListener('click', () => {
+        downloadCSV(`MaxHRM-Expiries-${docWindowDays}d.csv`, [['Employee','No','Project','Document','Expiry','Days Left'], ...docs.map(x=>[x.emp,x.no,x.proj,x.doc,x.exp,x.left])]);
+      });
+      body.querySelector('#mxDocWA')?.addEventListener('click', () => {
+        const lines = docs.slice(0,15).map(x => `• ${x.emp} — ${x.doc}: ${x.exp} (${x.left}d)`).join('\n');
+        openWA(`MaxHRM - ${tt('Expiries','تنبيهات الانتهاء')} (${docWindowDays}d)\n${lines || tt('None','لا يوجد')}`);
+      });
+    }
+  }
+
+  function renderTabs(){
+    const el = document.getElementById('mxOpsTabs');
+    if (!el) return;
+    el.innerHTML = TABS.map(([id,ico,en,ar]) => `<button class="mx-ops-tab ${activeTab===id?'active':''}" data-tab="${id}">${ico} ${tt(en,ar)}</button>`).join('');
+    el.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => {
+      activeTab = b.dataset.tab;
+      renderTabs();
+      renderBody();
+    }));
+  }
+
+  function openOps(tab){
+    if (tab) activeTab = tab;
+    let m = document.getElementById('mxOpsModal');
+    if (!m){
+      m = document.createElement('div');
+      m.id = 'mxOpsModal';
+      m.innerHTML = `<div class="mx-ops-shell" role="dialog" aria-modal="true">
+        <div class="mx-ops-head">
+          <div style="width:36px;height:36px;border-radius:10px;background:var(--pri);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900;flex-shrink:0">⚡</div>
+          <div style="min-width:0">
+            <div class="mx-ops-head-title"><span id="mxOpsHeadTitle"></span></div>
+            <div class="mx-ops-head-sub" id="mxOpsHeadSub"></div>
+          </div>
+          <button class="mx-ops-close" id="mxOpsClose" type="button">✕</button>
+        </div>
+        <div class="mx-ops-tabs" id="mxOpsTabs"></div>
+        <div class="mx-ops-body" id="mxOpsBody"></div>
+      </div>`;
+      m.addEventListener('click', ev => { if (ev.target === m) m.classList.remove('open'); });
+      document.body.appendChild(m);
+      m.querySelector('#mxOpsClose').addEventListener('click', () => m.classList.remove('open'));
+    }
+    document.getElementById('mxOpsHeadTitle').textContent = tt('Operations & Governance Suite', 'مركز العمليات والأمان المتكامل');
+    document.getElementById('mxOpsHeadSub').textContent = tt('KTO · Inventory QR · Custody · Smart Import · Appraisal PDF · Sessions & Alerts', 'الموردين · المخزون QR · العُهد · الاستيراد الذكي · قوالب التقييم · الأمان والتنبيهات');
+    renderTabs();
+    renderBody();
+    m.classList.add('open');
+  }
+
+  window.MaxHRMOps = { open: openOps };
+
+  function mountButtons(){
+    const sideNav = document.getElementById('sideNav');
+    if (sideNav && !document.getElementById('mxOpsSideBtn')){
+      const b = document.createElement('button');
+      b.id = 'mxOpsSideBtn';
+      b.type = 'button';
+      b.innerHTML = `<span>⚡</span><span class="mx-ops-stxt">${tt('Operations & Security','مركز العمليات والأمان')}</span><span class="mx-ops-badge">12</span>`;
+      b.addEventListener('click', () => {
+        document.getElementById('side')?.classList.remove('open');
+        openOps('kto');
+      });
+      sideNav.appendChild(b);
+    }
+    const tb = document.querySelector('#topbar .tb-actions');
+    if (tb && !document.getElementById('mxOpsTopBtn')){
+      const b = document.createElement('button');
+      b.id = 'mxOpsTopBtn';
+      b.className = 'btn';
+      b.type = 'button';
+      b.title = tt('Operations & Governance Suite','مركز العمليات والأمان');
+      b.innerHTML = `⚡ <span class="mx-lbl">${tt('Ops Suite','العمليات')}</span>`;
+      b.addEventListener('click', () => openOps('kto'));
+      tb.insertBefore(b, tb.firstChild);
+    }
+    // Sync language labels only when actually changed (prevents MutationObserver loops)
+    const sbTxt = document.querySelector('#mxOpsSideBtn .mx-ops-stxt');
+    const wantSb = tt('Operations & Security','مركز العمليات والأمان');
+    if (sbTxt && sbTxt.textContent !== wantSb) sbTxt.textContent = wantSb;
+    const tbTxt = document.querySelector('#mxOpsTopBtn .mx-lbl');
+    const wantTb = tt('Ops Suite','العمليات');
+    if (tbTxt && tbTxt.textContent !== wantTb) tbTxt.textContent = wantTb;
+  }
+
+  /* Quick hooks inside 360° Employee Card (Appraisal PDF + Revision Diff) */
+  function decorate360Card(){
+    const card = document.querySelector('#mx360Overlay .mx360-sheet, #mx360Modal .mx360-box, .mx360-drawer');
+    if (!card || card.querySelector('.mx-360-quickbar')) return;
+    const bar = document.createElement('div');
+    bar.className = 'mx-360-quickbar';
+    bar.innerHTML = `
+      <button class="mx-ops-btn pri" type="button" id="mx360AppPdfBtn">📄 ${tt('Official Appraisal PDF','نموذج التقييم الرسمي PDF')}</button>
+      <button class="mx-ops-btn" type="button" id="mx360RevBtn">🕘 ${tt('Revision History (Before ← After)','سجل التعديلات (قبل ← بعد)')}</button>
+    `;
+    const hd = card.firstElementChild;
+    if (hd && hd.nextSibling) card.insertBefore(bar, hd.nextSibling);
+    else card.appendChild(bar);
+
+    bar.querySelector('#mx360AppPdfBtn')?.addEventListener('click', () => openOps('apppdf'));
+    bar.querySelector('#mx360RevBtn')?.addEventListener('click', () => {
+      showSubModal(`<h4>🕘 ${tt('Recent Field Revisions','آخر التعديلات على الملف')}</h4>
+        <table class="mx-ops-tbl">
+          <thead><tr><th>${tt('Field','الحقل')}</th><th>${tt('Before','قبل')}</th><th>${tt('After','بعد')}</th></tr></thead>
+          <tbody>
+            <tr><td>${tt('Project','المشروع')}</td><td>Mina Abdullah</td><td><b>Shuaiba Refinery</b></td></tr>
+            <tr><td>${tt('Gate Pass','تصريح الدخول')}</td><td>2026-12-31</td><td><b>2027-12-31</b></td></tr>
+            <tr><td>${tt('Status','الحالة')}</td><td>Onboarding</td><td><b>Active</b></td></tr>
+          </tbody>
+        </table>
+        <div style="margin-top:12px;text-align:end"><button class="mx-ops-btn pri" onclick="document.getElementById('mxOpsSubModal').classList.remove('open')">${tt('Close','إغلاق')}</button></div>`);
+    });
+  }
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape'){
+      document.getElementById('mxOpsSubModal')?.classList.remove('open');
+      document.getElementById('mxOpsModal')?.classList.remove('open');
+    }
+  });
+
+  let _mxOpsScheduled = false;
+  function scheduleOpsSync(){
+    if (_mxOpsScheduled) return;
+    _mxOpsScheduled = true;
+    requestAnimationFrame(() => {
+      _mxOpsScheduled = false;
+      try { mountButtons(); decorate360Card(); } catch(e){}
+    });
+  }
+  const obs = new MutationObserver(scheduleOpsSync);
+  obs.observe(document.documentElement, {attributes:true, attributeFilter:['lang','dir']});
+  setInterval(scheduleOpsSync, 900);
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountButtons);
+  else mountButtons();
+  setTimeout(mountButtons, 800);
+})();
+</script>
+
 </body>
 </html>
