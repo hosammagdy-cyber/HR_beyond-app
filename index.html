@@ -5626,6 +5626,47 @@ html, body, #app, #mainCol, #content {
 }
 </style>
 
+
+<style id="maxhrmGateV49CSS">
+/* Unified Executive Gate Passes Screen (v4.9) */
+.gp-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:12px}
+.gp-toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.gp-search{flex:1;min-width:180px;padding:9px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:13px;font-family:inherit;outline:none}
+.gp-search:focus{border-color:var(--pri)}
+.gp-chips{display:flex;gap:6px;flex-wrap:wrap}
+.gp-chip{padding:6px 11px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--muted);font-size:12px;font-weight:700;cursor:pointer;font-family:inherit}
+.gp-chip.active{background:var(--pri);color:#fff;border-color:var(--pri)}
+.gp-grid-v49{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}
+.gp-card-v49{
+  background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;
+  display:flex;flex-direction:column;gap:10px;cursor:pointer;transition:border-color .16s ease,transform .16s ease;
+  box-shadow:0 2px 10px rgba(15,23,42,.04);
+}
+.gp-card-v49:hover{border-color:var(--pri);transform:translateY(-1px)}
+.gp-card-v49-hd{display:flex;align-items:center;gap:12px}
+.gp-av-v49{
+  width:46px;height:46px;min-width:46px;min-height:46px;border-radius:13px;flex:0 0 46px;
+  overflow:hidden;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:15px;
+}
+.gp-av-v49 img{width:100%;height:100%;object-fit:cover;display:block}
+.gp-name-v49{font-size:14px;font-weight:800;color:var(--ink);line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gp-sub-v49{font-size:12px;color:var(--muted);margin-top:2px;font-variant-numeric:tabular-nums}
+.gp-badges-v49{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.gp-pill-v49{display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:800;white-space:nowrap}
+.gp-pill-v49.ok{background:rgba(22,163,74,.14);color:#15803d}
+.gp-pill-v49.warn{background:rgba(217,119,6,.15);color:#b45309}
+.gp-pill-v49.bad{background:rgba(220,38,38,.15);color:#b91c1c}
+.gp-pill-v49.neu{background:var(--surface-2);color:var(--muted)}
+.gp-meta-v49{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding-top:10px;border-top:1px solid var(--line);
+}
+.gp-meta-v49 div small{display:block;font-size:10.5px;color:var(--muted);font-weight:600;margin-bottom:2px}
+.gp-meta-v49 div b{font-size:12px;color:var(--ink);font-variant-numeric:tabular-nums;word-break:break-word}
+/* Also guard legacy .bed-mini-av from ever squishing into an oval */
+.bed-mini-av{flex-shrink:0 !important;aspect-ratio:1/1 !important;overflow:hidden !important}
+.bed-mini-av img{width:100%;height:100%;object-fit:cover;display:block}
+</style>
+
 </head>
 <body>
 <div id="hxmSplash" data-step="1" aria-label="HXM Brand Opening Animation">
@@ -5752,7 +5793,7 @@ html, body, #app, #mainCol, #content {
     </div>
     <div id="sideNav"></div>
     <div style="margin-top:auto;padding-top:12px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:6px">
-      <div id="mxBuildTag" style="text-align:center;font-size:10px;color:var(--muted);font-weight:700;letter-spacing:.4px;opacity:.75">MaxHRM v4.8 · 360°</div>
+      <div id="mxBuildTag" style="text-align:center;font-size:10px;color:var(--muted);font-weight:700;letter-spacing:.4px;opacity:.75">MaxHRM v4.9 · 360°</div>
       <button id="outBtn" class="btn full" type="button"></button>
     </div>
   </aside>
@@ -6698,30 +6739,78 @@ html, body, #app, #mainCol, #content {
 
     /* ---------------- GATE PASSES ---------------- */
     else if(curScreen==='gate'){
-      html = `<div class="gp-grid view-in">${STATE.gate.map(g=>{
-        const emp=findEmpByNo(g.emp_no);
-        const d=daysLeft(g.gp_expiry);
-        const stCls=d!==null&&d<0?'bad':d!==null&&d<=30?'warn':'ok';
-        const stLbl=d!==null&&d<0?t('EXPIRED','منتهي'):d!==null&&d<=30?t('EXPIRING','ينتهي قريباً'):t('VALID','ساري');
-        return `<div class="gp-card">
-          <div class="gp-lanyard"><span>${esc(g.authority||'KNPC')}</span><div class="gp-slot"></div><span>${t('SECURITY PASS','تصريح أمني')}</span></div>
-          <div class="gp-stamp ${stCls}">${stLbl}</div>
-          <div class="gp-body">
-            <div class="gp-head" ${emp?`style="cursor:pointer" data-emp="${emp.id}"`:''}>
-              <div class="bed-mini-av" style="width:46px;height:46px;border-radius:14px;background:${avatarGrad(g.emp_no)}">${emp?.photo?`<img src="${safeImgUrl(emp.photo)}" alt="">`:esc(emp?initials(emp):'GP')}</div>
-              <div style="min-width:0;flex:1">
-                <b style="font-size:14.5px;display:block">${esc(emp?empName(emp):('#'+g.emp_no))}</b>
-                <small style="color:var(--muted)" class="mono">${esc(g.gp_no||'—')} • #${esc(g.emp_no)}</small>
-              </div>
-            </div>
-            <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--muted)">
-              <span>📍 ${esc(g.area||g.authority||'KNPC')}</span>
-              ${expBadge(g.gp_expiry)}
-            </div>
-            <div class="gp-barcode"></div>
+      const _gpSt = window.__MX_GP_UI__ = window.__MX_GP_UI__ || { q:'', f:'all', lim:30 };
+      const allG = (STATE.gate || []).map(g => {
+        const emp = findEmpByNo(g.emp_no);
+        const merged = (emp && typeof window.MaxHRMGetMergedEmp === 'function' ? window.MaxHRMGetMergedEmp(emp.id || emp.no) : null) || emp;
+        const d = g.gp_expiry ? daysLeft(g.gp_expiry) : null;
+        const pStatus = (!g.gp_expiry || d === null) ? 'missing' : (d < 0 ? 'expired' : (d <= 30 ? 'expiring' : 'valid'));
+        const eStatus = merged?.status || 'Active';
+        const nm = merged ? (lang==='en' ? (merged.en||merged.name_en||merged.ar||merged.name||'—') : (merged.ar||merged.name||merged.en||merged.name_en||'—')) : ('#'+g.emp_no);
+        return { g, emp: merged, nm, d, pStatus, eStatus };
+      });
+      const cTotal = allG.length;
+      const cValid = allG.filter(x => x.pStatus==='valid').length;
+      const cExp30 = allG.filter(x => x.pStatus==='expiring').length;
+      const cBad = allG.filter(x => x.pStatus==='expired' || x.pStatus==='missing').length;
+      const filt = allG.filter(x => {
+        if(_gpSt.f==='valid' && x.pStatus!=='valid') return false;
+        if(_gpSt.f==='expiring' && x.pStatus!=='expiring') return false;
+        if(_gpSt.f==='expired' && x.pStatus!=='expired') return false;
+        if(_gpSt.f==='missing' && x.pStatus!=='missing') return false;
+        if(_gpSt.q){
+          const hay = `${x.nm} ${x.g.emp_no||''} ${x.g.gp_no||''} ${x.g.authority||''} ${x.g.area||''}`.toLowerCase();
+          if(!hay.includes(_gpSt.q.toLowerCase())) return false;
+        }
+        return true;
+      });
+      const shown = filt.slice(0, _gpSt.lim);
+      const pLbl = x => x.pStatus==='valid' ? t('Valid','ساري')
+        : x.pStatus==='expiring' ? t(`Expiring (${x.d}d)`,`ينتهي (${x.d} ي)`)
+        : x.pStatus==='expired' ? t('Expired','منتهي')
+        : t('No Expiry Date','بدون تاريخ');
+      const pCls = x => x.pStatus==='valid'?'ok':(x.pStatus==='expiring'?'warn':(x.pStatus==='expired'?'bad':'neu'));
+      const eCls = s => /term|resig|inact|exit|left/i.test(String(s))?'bad':(/leave|pend|hold/i.test(String(s))?'warn':'ok');
+      html = `<div class="view-in">
+        <div class="gp-kpis">
+          <div class="kpi"><div class="kpi-val num">${cTotal}</div><div class="kpi-lbl">${t('Total Passes','إجمالي التصاريح')}</div></div>
+          <div class="kpi"><div class="kpi-val num" style="color:#15803d">${cValid}</div><div class="kpi-lbl">${t('Valid','ساري')}</div></div>
+          <div class="kpi"><div class="kpi-val num" style="color:#b45309">${cExp30}</div><div class="kpi-lbl">${t('Expiring ≤30d','ينتهي ≤30 يوم')}</div></div>
+          <div class="kpi"><div class="kpi-val num" style="color:#b91c1c">${cBad}</div><div class="kpi-lbl">${t('Expired / Missing','منتهي / ناقص')}</div></div>
+        </div>
+        <div class="gp-toolbar">
+          <input class="gp-search" id="mxGpQ" placeholder="${t('Search name, emp #, pass #, area...','بحث بالاسم أو الرقم أو التصريح أو الموقع...')}" value="${esc(_gpSt.q)}">
+          <div class="gp-chips">
+            ${[['all','All','الكل'],['valid','Valid','ساري'],['expiring','Expiring','قريب الانتهاء'],['expired','Expired','منتهي'],['missing','Missing','ناقص']].map(([id,en,ar])=>`<button type="button" class="gp-chip ${_gpSt.f===id?'active':''}" data-gpf="${id}">${t(en,ar)}</button>`).join('')}
           </div>
-        </div>`;
-      }).join('')}</div>`;
+        </div>
+        <div class="gp-grid-v49">${shown.map(x => `<div class="gp-card-v49" ${x.emp?`data-emp="${esc(x.emp.id||x.emp.no)}"`:''}>
+          <div class="gp-card-v49-hd">
+            <div class="gp-av-v49" style="background:${avatarGrad(x.g.emp_no)}">${x.emp?.photo?`<img src="${safeImgUrl(x.emp.photo)}" loading="lazy" alt="">`:esc(x.emp?initials(x.emp):'GP')}</div>
+            <div style="min-width:0;flex:1">
+              <div class="gp-name-v49">${esc(x.nm)}</div>
+              <div class="gp-sub-v49">#${esc(x.g.emp_no||'—')} · ${esc(x.emp?.dept||x.emp?.project||'—')}</div>
+            </div>
+          </div>
+          <div class="gp-badges-v49">
+            <span class="gp-pill-v49 ${eCls(x.eStatus)}">${esc(x.eStatus)}</span>
+            <span class="gp-pill-v49 ${pCls(x)}">${pLbl(x)}</span>
+          </div>
+          <div class="gp-meta-v49">
+            <div><small>${t('Pass #','رقم التصريح')}</small><b>${esc(x.g.gp_no||'—')}</b></div>
+            <div><small>${t('Authority / Area','الجهة / الموقع')}</small><b>${esc(x.g.area||x.g.authority||'KNPC')}</b></div>
+            <div><small>${t('Expiry','الانتهاء')}</small><b>${esc(x.g.gp_expiry||'—')}</b></div>
+          </div>
+        </div>`).join('')}</div>
+        ${filt.length > shown.length ? `<div style="text-align:center;margin-top:14px"><button type="button" class="btn pri" id="mxGpMore">${t(`Load More (${filt.length - shown.length} left)`,`عرض المزيد (متبقي ${filt.length - shown.length})`)}</button></div>` : ''}
+      </div>`;
+      setTimeout(() => {
+        const q = document.getElementById('mxGpQ');
+        if(q) q.oninput = () => { _gpSt.q = q.value; _gpSt.lim = 30; render(); };
+        document.querySelectorAll('[data-gpf]').forEach(b => b.onclick = () => { _gpSt.f = b.dataset.gpf; _gpSt.lim = 30; render(); });
+        const more = document.getElementById('mxGpMore');
+        if(more) more.onclick = () => { _gpSt.lim += 30; render(); };
+      }, 0);
     }
 
     /* ---------------- EXPIRIES TIMELINE ---------------- */
