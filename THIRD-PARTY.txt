@@ -1,0 +1,7 @@
+The pinned third-party files below are copies of files in these upstream distributions. The local filenames for the two PDF.js modules omit .min.
+
+PDF.js (pdfjs-dist 5.4.624), Mozilla Foundation: https://www.npmjs.com/package/pdfjs-dist/v/5.4.624
+Tesseract.js 6.0.1: https://www.npmjs.com/package/tesseract.js/v/6.0.1
+Tesseract.js Core 6.0.0: https://www.npmjs.com/package/tesseract.js-core/v/6.0.0
+English OCR data, @tesseract.js-data/eng 1.0.0, 4.0.0_best_int: https://www.npmjs.com/package/@tesseract.js-data/eng/v/1.0.0
+The English-data packaging metadata declares MIT. The naptha/tessdata source repository supplies the Apache 2.0 license reproduced in TESSDATA-UPSTREAM-LICENSE.txt.
