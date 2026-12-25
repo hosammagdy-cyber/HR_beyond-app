@@ -5617,7 +5617,7 @@ html[dir="rtl"] #mx360Sheet { animation-name: mx360InRtl; }
       <div class="auth-hero-pattern"></div>
       <div style="position:relative;z-index:1">
         <div class="brand" style="color:#fff">
-          <div class="brand-mark" style="font-family:Inter,Arial,sans-serif;font-weight:800;font-size:12px;letter-spacing:-0.4px">H<span style="color:#fbbf24">x</span>M</div>
+          <div class="brand-mark" style="font-family:Inter,Arial,sans-serif;font-weight:800;font-size:12px;letter-spacing:-0.4px;white-space:nowrap;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center">H<span style="color:#fbbf24">x</span>M</div>
           <div>
             <div style="font-size:22px;letter-spacing:-.02em">MaxHRM</div>
             <small id="authSubHero" style="color:rgba(255,255,255,.78);font-size:12px;font-weight:500"></small>
@@ -5659,7 +5659,7 @@ html[dir="rtl"] #mx360Sheet { animation-name: mx360InRtl; }
   <div id="sideScrim"></div>
   <aside id="side">
     <div class="brand" style="padding:4px 8px 14px">
-      <div class="brand-mark" style="font-family:Inter,Arial,sans-serif;font-weight:800;font-size:12px;letter-spacing:-0.4px">H<span style="color:#fbbf24">x</span>M</div>
+      <div class="brand-mark" style="font-family:Inter,Arial,sans-serif;font-weight:800;font-size:12px;letter-spacing:-0.4px;white-space:nowrap;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center">H<span style="color:#fbbf24">x</span>M</div>
       <div>
         <div>MaxHRM</div>
         <small id="roleLab" style="color:var(--muted);font-size:11px;font-weight:600"></small>
@@ -5667,7 +5667,7 @@ html[dir="rtl"] #mx360Sheet { animation-name: mx360InRtl; }
     </div>
     <div id="sideNav"></div>
     <div style="margin-top:auto;padding-top:12px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:6px">
-      <div id="mxBuildTag" style="text-align:center;font-size:10px;color:var(--muted);font-weight:700;letter-spacing:.4px;opacity:.75">MaxHRM v4.3 · 360°</div>
+      <div id="mxBuildTag" style="text-align:center;font-size:10px;color:var(--muted);font-weight:700;letter-spacing:.4px;opacity:.75">MaxHRM v4.5 · 360°</div>
       <button id="outBtn" class="btn full" type="button"></button>
     </div>
   </aside>
@@ -6072,6 +6072,12 @@ html[dir="rtl"] #mx360Sheet { animation-name: mx360InRtl; }
     const g = avatarGrad(e?.no || e?.id);
     const sil = `<svg viewBox="0 0 64 64" fill="#fff"><circle cx="32" cy="23" r="12"/><path d="M12 58c2-13 11-20 20-20s18 7 20 20z"/></svg>`;
     const fallback = `<div class="emp-av ${cls}" style="background:${g}">${sil}<span>${esc(initials(e))}</span></div>`;
+    if(!e?.photo && typeof window.__MAXHRM_SYNC_EMPS__ === 'function'){
+      try {
+        const __dbE = (window.__MAXHRM_LIVE_DB__?.employees || []).find(x => String(x.id)===String(e?.id) || String(x.no)===String(e?.no));
+        if(__dbE?.photo && /^(data:|https?:)/i.test(String(__dbE.photo))) e.photo = __dbE.photo;
+      } catch(__err){}
+    }
     if(e?.photo){
       return `<img class="emp-photo" src="${safeImgUrl(e.photo)}" alt="${esc(empName(e))}" loading="lazy" decoding="async" onerror="this.style.display='none';this.nextElementSibling.style.display='grid'"><div class="emp-av ${cls}" style="display:none;background:${g}">${sil}<span>${esc(initials(e))}</span></div>`;
     }
@@ -7791,7 +7797,7 @@ html[dir="rtl"] #mx360Sheet { animation-name: mx360InRtl; }
                 <div style="display:flex;align-items:center;gap:8px">
                   <div class="brand-mark" style="width:32px;height:32px;font-size:10.5px;font-weight:800;letter-spacing:-0.3px;border-radius:10px;flex:0 0 32px">H<span style="color:#fbbf24">x</span>M</div>
                   <div style="text-align:start">
-                    <div style="font-size:13.5px;font-weight:800;letter-spacing:.02em">BEYOND HR</div>
+                    <div style="font-size:13.5px;font-weight:800;letter-spacing:.02em">MaxHRM</div>
                     <div style="font-size:9.5px;opacity:.82">${t('DIGITAL EMPLOYEE ID','بطاقة الموظف الرقمية')}</div>
                   </div>
                 </div>
@@ -8719,6 +8725,7 @@ html[dir="rtl"] #mx360Sheet { animation-name: mx360InRtl; }
       STATE.custody = ops.custody || [];
       STATE.tasks = ops.tasks || [];
     }
+    try{ window.__MAXHRM_SYNC_EMPS__ && window.__MAXHRM_SYNC_EMPS__(false); }catch(e){}
     const db = window.__MAXHRM_LIVE_DB__ || {};
     const empByNo = {};
     const empById = {};
@@ -12028,11 +12035,105 @@ html[dir="rtl"] #mx360Sheet { animation-name: mx360InRtl; }
         btn.textContent = tt('Request Account','إرسال طلب إنشاء الحساب');
       }
     });
+
+    // 6. Add "Remember me" checkbox on Sign In form (stores email + session preference safely; NEVER stores password)
+    if (!document.getElementById('mxRememberRow')) {
+      const REM_KEY = 'maxhrm_remember_me_v1';
+      const REM_EMAIL_KEY = 'maxhrm_remember_email_v1';
+      const row = document.createElement('label');
+      row.id = 'mxRememberRow';
+      row.htmlFor = 'mxRememberChk';
+      row.style.cssText = 'display:flex;align-items:center;gap:8px;margin:8px 0 2px;font-size:12.5px;font-weight:600;color:var(--muted);cursor:pointer;user-select:none';
+      const savedPref = localStorage.getItem(REM_KEY);
+      const isChecked = savedPref === null ? true : savedPref === '1';
+      row.innerHTML = `<input id="mxRememberChk" type="checkbox" ${isChecked ? 'checked' : ''} style="width:16px;height:16px;accent-color:var(--pri);cursor:pointer;margin:0"><span id="mxRememberLbl">${tt('Remember me','تذكرني')}</span>`;
+      const errEl = document.getElementById('authErr');
+      if (errEl && errEl.parentNode === loginForm) loginForm.insertBefore(row, errEl);
+      else loginForm.appendChild(row);
+
+      const chk = document.getElementById('mxRememberChk');
+      const emIn = document.getElementById('emIn');
+      if (isChecked && emIn && !emIn.value) {
+        const savedEmail = localStorage.getItem(REM_EMAIL_KEY) || '';
+        if (savedEmail) emIn.value = savedEmail;
+      }
+
+      const syncRemLbl = () => {
+        const lbl = document.getElementById('mxRememberLbl');
+        if (lbl) lbl.textContent = tt('Remember me', 'تذكرني');
+      };
+      new MutationObserver(syncRemLbl).observe(document.documentElement, {attributes:true, attributeFilter:['lang','dir']});
+
+      loginForm.addEventListener('submit', () => {
+        const on = !!(chk && chk.checked);
+        try {
+          localStorage.setItem(REM_KEY, on ? '1' : '0');
+          if (on && emIn && emIn.value.trim()) {
+            localStorage.setItem(REM_EMAIL_KEY, emIn.value.trim());
+          } else {
+            localStorage.removeItem(REM_EMAIL_KEY);
+          }
+        } catch(e){}
+      });
+
+      // Clear persisted session on tab close if user unchecked "Remember me"
+      window.addEventListener('pagehide', () => {
+        try {
+          if (localStorage.getItem(REM_KEY) === '0') {
+            localStorage.removeItem('maxhrm_sb_session_v1');
+          }
+        } catch(e){}
+      });
+    }
+
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', enhanceAuth);
   else enhanceAuth();
   setTimeout(enhanceAuth, 400);
+})();
+</script>
+
+
+<script id="maxhrmPhotoSyncV44">
+(function(){
+  function runSync(){
+    try {
+      if (typeof window.__MAXHRM_SYNC_EMPS__ === 'function') window.__MAXHRM_SYNC_EMPS__(false);
+      const db = window.__MAXHRM_LIVE_DB__ || {};
+      const rawList = Array.isArray(db.employees) ? db.employees : [];
+      if (!rawList.length) return;
+      const byId = {}, byNo = {};
+      rawList.forEach(r => {
+        if (r.id != null) byId[String(r.id)] = r;
+        if (r.no != null) byNo[String(r.no)] = r;
+      });
+      // Patch any visible employee avatar/photo inside cards & ID modal where photo exists in raw DB
+      document.querySelectorAll('.emp-card, .id-card, .id-front, .id-photo-holder').forEach(card => {
+        const ref = card.querySelector('[data-emp],[data-idcard]');
+        const id = ref ? (ref.getAttribute('data-emp') || ref.getAttribute('data-idcard')) : '';
+        if (!id) return;
+        const r = byId[String(id)] || byNo[String(id)];
+        if (!r || !r.photo || !/^(data:|https?:)/i.test(String(r.photo))) return;
+        const wrap = card.querySelector('.emp-photo-wrap, .id-photo-holder');
+        if (!wrap) return;
+        const existingImg = wrap.querySelector('img.emp-photo, img');
+        if (existingImg && existingImg.getAttribute('src') === r.photo) return;
+        if (!existingImg) {
+          const av = wrap.querySelector('.emp-av');
+          const img = document.createElement('img');
+          img.className = 'emp-photo';
+          img.src = r.photo;
+          img.style.cssText = 'width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block';
+          if (av) { wrap.insertBefore(img, av); av.style.display = 'none'; }
+          else wrap.appendChild(img);
+        }
+      });
+    } catch(e){}
+  }
+  setInterval(runSync, 1500);
+  setTimeout(runSync, 400);
+  window.addEventListener('load', () => setTimeout(runSync, 600));
 })();
 </script>
 
