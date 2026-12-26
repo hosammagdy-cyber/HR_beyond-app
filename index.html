@@ -4897,7 +4897,8 @@ table tbody tr:hover td,
       flat: b.flat || '—',
       room: b.room || 'R1',
       bed: '',
-      emp_no: b.emp_no || ''
+      emp_no: b.emp_no || '',
+      remarks: b.remarks || ''
     }));
     CACHE.fleet = fleet.map(v => ({
       id: String(v.id),
@@ -5756,7 +5757,7 @@ html, body, #app, #mainCol, #content {
     </div>
     <div id="sideNav"></div>
     <div style="margin-top:auto;padding-top:12px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:6px">
-      <div id="mxBuildTag" style="text-align:center;font-size:10px;color:var(--muted);font-weight:700;letter-spacing:.4px;opacity:.75">MaxHRM v4.33 · Photos, Beds & EmpNo</div>
+      <div id="mxBuildTag" style="text-align:center;font-size:10px;color:var(--muted);font-weight:700;letter-spacing:.4px;opacity:.75">MaxHRM v4.36 · Realtime Sync</div>
       <button id="outBtn" class="btn full" type="button"></button>
     </div>
   </aside>
@@ -6586,8 +6587,11 @@ html, body, #app, #mainCol, #content {
         <div class="apt-grid view-in">
           ${Object.values(flats).map(f=>{
             const allBeds=Object.values(f.rooms).flat();
+            const isSingleBed=b=>!b.emp_no&&String(b.remarks||'').trim().toUpperCase()==='SINGLE';
+            const fSingle=allBeds.filter(isSingleBed).length;
+            const fEffTotal=Math.max(1, allBeds.length - fSingle);
             const fOcc=allBeds.filter(b=>b.emp_no).length;
-            const fPct=allBeds.length?Math.round(fOcc/allBeds.length*100):0;
+            const fPct=allBeds.length?Math.min(100, Math.round(fOcc/fEffTotal*100)):0;
             const circ=2*Math.PI*21, dash=(circ*fPct/100).toFixed(1);
             const ringColor=fPct===100?'#fbbf24':'#fbbf24';
             return `
@@ -6610,7 +6614,7 @@ html, body, #app, #mainCol, #content {
                   <div class="room-box">
                     <div class="room-hd">
                       <span>🚪 ${t('Room','غرفة')} ${esc(String(room||'').replace(/^(room|غرفة)\s*/i,''))}</span>
-                      <span class="badge b-neu num">${rBeds.filter(x=>x.emp_no).length}/${rBeds.length}</span>
+                      ${rBeds.some(isSingleBed) ? `<span class="badge" style="background:rgba(217,119,6,.14);color:#b45309;border:1px solid rgba(217,119,6,.32)">🔒 ${t('Single Room','غرفة فردية')}</span>` : `<span class="badge b-neu num">${rBeds.filter(x=>x.emp_no).length}/${rBeds.length}</span>`}
                     </div>
                     <div class="bed-slots">
                       ${rBeds.map(b=>{
@@ -6621,13 +6625,16 @@ html, body, #app, #mainCol, #content {
                             <div class="bed-slot-info"><b>${esc(emp?empName(emp):('#'+b.emp_no))}</b><small class="num">#${esc(b.emp_no)}</small></div>
                           </div>`;
                         }
+                        if(isSingleBed(b)){
+                          return `<div class="bed-slot free" data-bed-id="${esc(b.id)}" data-single="1" style="cursor:pointer;border-style:solid;border-color:rgba(217,119,6,.42);background:rgba(217,119,6,.08);color:#92400e"><span style="font-size:17px">🔒</span><div class="bed-slot-info"><b>${t('Single Room','غرفة فردية')}</b><small>${t('Second bed not used','السرير الثاني محجوز')}</small></div></div>`;
+                        }
                         return `<div class="bed-slot free" data-bed-id="${esc(b.id)}" style="cursor:pointer"><span style="font-size:17px">🛏️</span><div class="bed-slot-info"><b>${t('Vacant','شاغر')}</b><small>${t('Ready to assign','جاهز للتسكين')}</small></div></div>`;
                       }).join('')}
                     </div>
                   </div>`).join('')}
               </div>
               <div class="apt-foot">
-                <span>${t(`${fOcc} occupied • ${allBeds.length-fOcc} free`,`${fOcc} مشغول • ${allBeds.length-fOcc} شاغر`)}</span>
+                <span>${t(`${fOcc} occupied • ${allBeds.length-fOcc-fSingle} free${fSingle?` • ${fSingle} single`:''}`,`${fOcc} مشغول • ${allBeds.length-fOcc-fSingle} شاغر${fSingle?` • ${fSingle} فردية`:''}`)}</span>
                 <span class="badge ${fOcc===allBeds.length?'b-warn':'b-ok'}">${fOcc===allBeds.length?t('Full','مكتملة'):t('Space Available','يوجد شاغر')}</span>
               </div>
             </div>`;
@@ -13656,7 +13663,7 @@ body.mx-gonly #addEmpDemo { display:none !important; }
   if (window.__MAXHRM_UPDATER_V414__) return;
   window.__MAXHRM_UPDATER_V414__ = true;
 
-  const CURRENT_VERSION = '4.33';
+  const CURRENT_VERSION = '4.36';
   let waitingSW = null;
   let detectedVersion = '';
   let dismissedVer = '';
@@ -14674,6 +14681,11 @@ body.mx-gonly #addEmpDemo { display:none !important; }
     if (typeof window.__MAXHRM_RELOAD_ALL__ === 'function') {
       try { await window.__MAXHRM_RELOAD_ALL__(); } catch(_){}
     }
+    if (typeof window.__beyondForceRefresh === 'function') {
+      try { await window.__beyondForceRefresh(); } catch(_){}
+    }
+    const act = document.querySelector('#sideNav .nav-btn.on[data-go]');
+    if (act) { try { act.click(); } catch(_){} }
     if (window.MaxHRMSharedAudit && typeof window.MaxHRMSharedAudit.refresh === 'function') {
       try { window.MaxHRMSharedAudit.refresh(); } catch(_){}
     }
@@ -15314,10 +15326,15 @@ body.mx-gonly #addEmpDemo { display:none !important; }
     if (typeof window.__MAXHRM_RELOAD_ALL__ === 'function') {
       try { await window.__MAXHRM_RELOAD_ALL__(); } catch(_){}
     }
+    if (typeof window.__beyondForceRefresh === 'function') {
+      try { await window.__beyondForceRefresh(); } catch(_){}
+    }
+    const act = document.querySelector('#sideNav .nav-btn.on[data-go]');
+    if (act) { try { act.click(); } catch(_){} }
     if (window.MaxHRMSharedAudit && typeof window.MaxHRMSharedAudit.refresh === 'function') {
       try { window.MaxHRMSharedAudit.refresh(); } catch(_){}
     }
-    setTimeout(hydrateAllPhotos, 300);
+    setTimeout(hydrateAllPhotos, 280);
   }
 
   function bedLabel(b){
@@ -15341,7 +15358,7 @@ body.mx-gonly #addEmpDemo { display:none !important; }
     const occEmpNo = String(bed.emp_no || (bed.emp_id && (emps.find(e=>String(e.id)===String(bed.emp_id))||{}).no) || '').trim();
     const occEmp = occEmpNo ? emps.find(e => String(e.no || e.emp_no || '').trim() === occEmpNo) : null;
     const isOccupied = !!(occEmpNo || bed.emp_id);
-    const vacantBeds = beds.filter(b => String(b.id) !== String(bed.id) && !b.emp_no && !b.emp_id);
+    const isSingleFn = b => !b.emp_no && String(b.remarks||'').trim().toUpperCase()==='SINGLE'; const vacantBeds = beds.filter(b => String(b.id) !== String(bed.id) && !b.emp_no && !b.emp_id && !isSingleFn(b));
     const sortedEmps = [...emps].sort((a,b)=>String(a.no||'').localeCompare(String(b.no||''),undefined,{numeric:true}));
 
     let ov = document.getElementById('mxBaOverlay');
@@ -15404,12 +15421,9 @@ body.mx-gonly #addEmpDemo { display:none !important; }
           <div class="mx-ne-row">
             <div class="mx-ne-fld"><label>${tr('Room','الغرفة')}</label><input id="ba_room" value="${esc(bed.room||'')}"></div>
             <div class="mx-ne-fld"><label>${tr('Bed Label','رقم/اسم السرير')}</label><input id="ba_bed" value="${esc(bed.bed||'')}"></div>
-            <div class="mx-ne-fld"><label>${tr('Status','الحالة')}</label>
-              <select id="ba_st">
-                <option value="Occupied"${(bed.status||'')==='Occupied'?' selected':''}>Occupied</option>
-                <option value="Vacant"${(bed.status||'')==='Vacant'?' selected':''}>Vacant</option>
-                <option value="Maintenance"${(bed.status||'')==='Maintenance'?' selected':''}>Maintenance</option>
-              </select>
+            <div class="mx-ne-fld"><label>${tr('Remarks (SINGLE = private room)','ملاحظة (SINGLE = غرفة فردية)')}</label>
+              <input id="ba_rem" list="ba_rem_opts" value="${esc(bed.remarks||'')}" placeholder="SINGLE">
+              <datalist id="ba_rem_opts"><option value="SINGLE"></option></datalist>
             </div>
           </div>`;
         actionHtml = `<button type="button" class="mx-ne-save" id="ba_go">💾 ${tr('Save Changes','حفظ التعديل')}</button>`;
@@ -15455,7 +15469,7 @@ body.mx-gonly #addEmpDemo { display:none !important; }
             toast(tr('Employee assigned!','تم تسكين الموظف بنجاح!'), 'ok');
           } else if (activeTab === 'edit') {
             const patch = {};
-            const map = [['building','#ba_bldg'],['floor','#ba_floor'],['flat','#ba_flat'],['room','#ba_room'],['bed','#ba_bed'],['status','#ba_st']];
+            const map = [['building','#ba_bldg'],['floor','#ba_floor'],['flat','#ba_flat'],['room','#ba_room'],['bed','#ba_bed'],['remarks','#ba_rem']];
             for (const [k, s] of map) {
               if (k in bed) patch[k] = body.querySelector(s).value.trim() || null;
             }
@@ -15514,6 +15528,164 @@ body.mx-gonly #addEmpDemo { display:none !important; }
   }, true);
 
   window.MaxHRMBedActions = { open: openBedModal, hydratePhotos: hydrateAllPhotos };
+})();
+</script>
+
+<style id="maxhrmRealtimeV436CSS">
+#mxRtPill{
+  position:fixed;bottom:14px;inset-inline-start:14px;z-index:2147483000;
+  display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;
+  font-family:inherit;font-size:11px;font-weight:700;cursor:pointer;
+  background:rgba(15,23,42,.78);color:#e2e8f0;border:1px solid rgba(148,163,184,.28);
+  backdrop-filter:blur(8px);box-shadow:0 4px 14px rgba(0,0,0,.22);
+  user-select:none;transition:opacity .2s;
+}
+#mxRtPill .dot{
+  width:7px;height:7px;border-radius:999px;background:#94a3b8;display:inline-block;
+}
+#mxRtPill.on .dot{background:#22c55e;box-shadow:0 0 8px #22c55e}
+#mxRtPill.err .dot{background:#f59e0b}
+@media (max-width:640px){#mxRtPill{bottom:70px;font-size:10px;padding:4px 8px}}
+</style>
+<script id="maxhrmRealtimeV436JS">
+(function(){
+  'use strict';
+  if (window.__MAXHRM_REALTIME_V436__) return;
+  window.__MAXHRM_REALTIME_V436__ = true;
+
+  const isAr = () => document.documentElement.lang === 'ar' || document.documentElement.dir === 'rtl';
+  const tr = (en, ar) => isAr() ? ar : en;
+  const TABLES = [
+    'employees','leaves','gate_passes','housing_beds',
+    'fleet_vehicles','custodies','payroll','punch_log',
+    'activity_log','shared_audit_log'
+  ];
+
+  let ws = null, hb = null, ref = 1, retry = null, deb = null, closedByUser = false;
+
+  function setStatus(state, title){
+    let p = document.getElementById('mxRtPill');
+    if (!p) {
+      p = document.createElement('button');
+      p.id = 'mxRtPill';
+      p.type = 'button';
+      p.innerHTML = `<span class="dot"></span><span class="lbl"></span>`;
+      p.addEventListener('click', () => { reconnect(); });
+      document.body.appendChild(p);
+    }
+    p.className = state === 'on' ? 'on' : (state === 'err' ? 'err' : '');
+    const lbl = p.querySelector('.lbl');
+    if (lbl) lbl.textContent = state === 'on' ? tr('Live','مباشر') : tr('Sync','مزامنة');
+    p.title = title || tr('Click to reconnect live sync','اضغط لإعادة ربط المزامنة اللحظية');
+  }
+
+  function triggerLiveRefresh(tbl){
+    clearTimeout(deb);
+    deb = setTimeout(async () => {
+      try {
+        if (typeof window.__MAXHRM_RELOAD_ALL__ === 'function') await window.__MAXHRM_RELOAD_ALL__();
+        if (typeof window.__beyondForceRefresh === 'function') await window.__beyondForceRefresh();
+        const act = document.querySelector('#sideNav .nav-btn.on[data-go]');
+        if (act && !document.querySelector('.mx-ne-ov.open')) act.click();
+        if (window.MaxHRMSharedAudit && typeof window.MaxHRMSharedAudit.refresh === 'function') {
+          window.MaxHRMSharedAudit.refresh();
+        }
+        if (window.MaxHRMCore && typeof window.MaxHRMCore.toast === 'function') {
+          window.MaxHRMCore.toast(tr(`Live update (${tbl})`,`تم التحديث لحظياً (${tbl})`), 'info');
+        }
+      } catch(_){}
+    }, 650);
+  }
+
+  function getCreds(){
+    const cfg = window.MAXHRM_LIVE_CONFIG || window.BEYOND_LIVE_CONFIG || {};
+    const httpUrl = String(cfg.url || cfg.supabaseUrl || 'https://grwptanungnqllvpqeag.supabase.co').replace(/\/+$/, '');
+    const wsUrl = httpUrl.replace(/^http/i, 'ws') + '/realtime/v1/websocket';
+    const apikey = cfg.publishableKey || cfg.anonKey || '';
+    let token = apikey;
+    try {
+      const s = JSON.parse(localStorage.getItem('maxhrm_sb_session_v1') || 'null');
+      if (s && s.access_token) token = s.access_token;
+    } catch(_){}
+    return { wsUrl, apikey, token };
+  }
+
+  function connect(){
+    if (closedByUser) return;
+    const { wsUrl, apikey, token } = getCreds();
+    if (!apikey) { setStatus('err', 'Missing API key'); return; }
+    try { if (ws) ws.close(); } catch(_){}
+    clearInterval(hb);
+
+    setStatus('connecting', tr('Connecting live sync...','جارٍ ربط المزامنة اللحظية...'));
+    try {
+      ws = new WebSocket(`${wsUrl}?apikey=${encodeURIComponent(apikey)}&vsn=1.0.0`);
+    } catch(e){
+      setStatus('err', String(e));
+      scheduleRetry();
+      return;
+    }
+
+    ws.onopen = () => {
+      const joinRef = String(ref++);
+      ws.send(JSON.stringify({
+        topic: 'realtime:maxhrm_live',
+        event: 'phx_join',
+        payload: {
+          config: {
+            broadcast: { ack: false, self: false },
+            presence: { key: '' },
+            postgres_changes: TABLES.map(t => ({ event: '*', schema: 'public', table: t }))
+          },
+          access_token: token
+        },
+        ref: joinRef
+      }));
+      hb = setInterval(() => {
+        if (ws && ws.readyState === 1) {
+          ws.send(JSON.stringify({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: String(ref++) }));
+        }
+      }, 25000);
+    };
+
+    ws.onmessage = (ev) => {
+      try {
+        const msg = JSON.parse(ev.data);
+        if (msg.event === 'phx_reply' && msg.topic === 'realtime:maxhrm_live') {
+          if (msg.payload && msg.payload.status === 'ok') setStatus('on', tr('Connected to Supabase Realtime','متصل بالمزامنة اللحظية'));
+          else setStatus('err', tr('Realtime rejected (run SQL once)','المزامنة غير مفعلة (شغّل ملف SQL مرة واحدة)'));
+        }
+        if (msg.event === 'postgres_changes' && msg.payload && msg.payload.data) {
+          const tbl = msg.payload.data.table || 'data';
+          triggerLiveRefresh(tbl);
+        }
+      } catch(_){}
+    };
+
+    ws.onclose = () => {
+      clearInterval(hb);
+      setStatus('err', tr('Reconnecting...','جارٍ إعادة الاتصال...'));
+      scheduleRetry();
+    };
+    ws.onerror = () => { setStatus('err', tr('Realtime connection error','خطأ اتصال المزامنة')); };
+  }
+
+  function scheduleRetry(){
+    clearTimeout(retry);
+    retry = setTimeout(connect, 6000);
+  }
+
+  function reconnect(){
+    clearTimeout(retry);
+    connect();
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && (!ws || ws.readyState !== 1)) reconnect();
+  });
+
+  setTimeout(connect, 1800);
+  window.MaxHRMRealtime = { reconnect, status: () => ws ? ws.readyState : -1 };
 })();
 </script>
 </body>
