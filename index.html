@@ -5756,7 +5756,7 @@ html, body, #app, #mainCol, #content {
     </div>
     <div id="sideNav"></div>
     <div style="margin-top:auto;padding-top:12px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:6px">
-      <div id="mxBuildTag" style="text-align:center;font-size:10px;color:var(--muted);font-weight:700;letter-spacing:.4px;opacity:.75">MaxHRM v4.24 · Shared Audit</div>
+      <div id="mxBuildTag" style="text-align:center;font-size:10px;color:var(--muted);font-weight:700;letter-spacing:.4px;opacity:.75">MaxHRM v4.26 · Shared Audit</div>
       <button id="outBtn" class="btn full" type="button"></button>
     </div>
   </aside>
@@ -7586,7 +7586,7 @@ html, body, #app, #mainCol, #content {
             </div>
             <div style="display:flex;gap:6px">
               <button class="btn sm" type="button" id="mdrAuditCsv">📥 ${t('Export CSV','تصدير CSV')}</button>
-              <button class="btn sm" type="button" id="mdrAuditClear" style="color:#dc2626">${t('Clear Log','مسح السجل')}</button>
+              ${(window.MaxHRMRBAC && window.MaxHRMRBAC.getPermissions().owner) ? `<button class="btn sm" type="button" id="mdrAuditClear" style="color:#64748b" title="${t('Clears browser cache only — Supabase audit log is immutable','يمسح ذاكرة المتصفح فقط — سجل Supabase محمي ولا يُحذف')}">${t('Clear Local Cache','مسح الكاش المحلي')}</button>` : ''}
             </div>
           </div>
           <div style="overflow-x:auto">
@@ -7598,7 +7598,7 @@ html, body, #app, #mainCol, #content {
                   <td><b>${esc(l.actor)}</b></td>
                   <td><span class="badge ${l.action==='DELETE'?'bad':l.action==='CREATE'?'ok':'info'}">${esc(l.action)}</span></td>
                   <td>${esc(l.table)}</td>
-                  <td>${esc(l.summary)}</td>
+                  <td style="max-width:420px;white-space:normal;word-break:break-word">${esc(l.summary || [l.label, l.details].filter(Boolean).join(' — ') || '—')}</td>
                 </tr>`).join('')}
               </tbody>
             </table>
@@ -7663,7 +7663,7 @@ html, body, #app, #mainCol, #content {
     }
     if(curScreen==='audit'){
       const cl=el.querySelector('#mdrAuditClear');
-      if(cl) cl.onclick=()=>{ if(confirm(t('Clear local audit log?','مسح سجل التدقيق المحلي؟'))){ localStorage.removeItem('madar_audit_log_v1'); render(); } };
+      if(cl) cl.onclick=()=>{ if(confirm(t('Clear local browser cache only? (Live Supabase audit log will NOT be affected)','مسح الكاش المحلي بالمتصفح فقط؟ (سجل Supabase المباشر لن يتأثر)'))){ localStorage.removeItem('madar_audit_log_v1'); render(); } };
       const ex=el.querySelector('#mdrAuditCsv');
       if(ex) ex.onclick=()=>{
         const logs=JSON.parse(localStorage.getItem('madar_audit_log_v1')||'[]');
@@ -9002,7 +9002,7 @@ html, body, #app, #mainCol, #content {
           actor: l.actor || l.user_email || l.by_user || 'System',
           action: l.action || l.event || 'EVENT',
           table: l.table_name || l.entity || l.module || 'System',
-          summary: l.summary || l.detail || l.message || l.note || ''
+          summary: [l.label, l.details].filter(v => v != null && String(v).trim() !== '').join(' — ') || l.summary || l.detail || l.message || l.note || '—'
         }))));
       } catch(_){}
     }
@@ -13502,8 +13502,12 @@ body.mx-gonly #addEmpDemo { display:none !important; }
     });
 
     // If user is currently on a restricted screen, replace content with Access Restricted notice
-    const activeNav = document.querySelector('.nav-item.active[data-go], nav [data-go].on, nav [data-go].active');
-    const activeScreen = activeNav ? activeNav.getAttribute('data-go') : '';
+    const activeNav = document.querySelector('#sideNav .nav-btn.on[data-go], #sideNav .nav-btn.active[data-go], .nav-btn.on[data-go], .nav-item.active[data-go], nav [data-go].on, nav [data-go].active');
+    let activeScreen = activeNav ? activeNav.getAttribute('data-go') : '';
+    if (!activeScreen) {
+      if (document.getElementById('mdrAuditCsv') || document.getElementById('mdrAuditClear')) activeScreen = 'audit';
+      else if (document.getElementById('mdrPayCsv')) activeScreen = 'payroll';
+    }
     const content = document.getElementById('content');
     if (content && activeScreen && !canAccessScreen(activeScreen)) {
       const allowedRoles = (SCREEN_ACCESS[activeScreen] || ['owner']).map(k => tr(ROLE_LABELS[k]?.en || k, ROLE_LABELS[k]?.ar || k));
@@ -13647,7 +13651,7 @@ body.mx-gonly #addEmpDemo { display:none !important; }
   if (window.__MAXHRM_UPDATER_V414__) return;
   window.__MAXHRM_UPDATER_V414__ = true;
 
-  const CURRENT_VERSION = '4.24';
+  const CURRENT_VERSION = '4.26';
   let waitingSW = null;
   let detectedVersion = '';
   let dismissedVer = '';
@@ -14044,8 +14048,13 @@ body.mx-gonly #addEmpDemo { display:none !important; }
   }
 
   function detectActiveScreen(){
-    const active = document.querySelector('.nav-item.active[data-go], nav [data-go].on, nav [data-go].active');
-    return active ? active.getAttribute('data-go') : '';
+    const active = document.querySelector('#sideNav .nav-btn.on[data-go], #sideNav .nav-btn.active[data-go], .nav-btn.on[data-go], .nav-item.active[data-go], nav [data-go].on, nav [data-go].active');
+    let s = active ? active.getAttribute('data-go') : '';
+    if (!s) {
+      if (document.getElementById('mdrAuditCsv') || document.getElementById('mdrAuditClear')) s = 'audit';
+      else if (document.getElementById('mdrPayCsv')) s = 'payroll';
+    }
+    return s;
   }
 
   function injectIoBar(){
@@ -14200,8 +14209,10 @@ body.mx-gonly #addEmpDemo { display:none !important; }
 /* On narrow mobile portrait, fill edge-to-edge cleanly without cropping actors */
 @media (max-aspect-ratio: 4/5){
   #hxmSplash .mx-sym-img{
-    object-fit:cover !important;object-position:center 32% !important;
-    -webkit-mask-image:none !important;mask-image:none !important;
+    width:100% !important;height:100% !important;
+    object-fit:contain !important;object-position:center 42% !important;
+    -webkit-mask-image:linear-gradient(180deg, transparent 0%, #000 10%, #000 84%, transparent 100%) !important;
+    mask-image:linear-gradient(180deg, transparent 0%, #000 10%, #000 84%, transparent 100%) !important;
   }
 }
 #hxmSplash .mx-sym-vignette{
@@ -14405,8 +14416,9 @@ body.mx-gonly #addEmpDemo { display:none !important; }
   }
 
   function injectPanel(){
-    const active = document.querySelector('.nav-item.active[data-go], nav [data-go].on, nav [data-go].active');
-    const screen = active ? active.getAttribute('data-go') : '';
+    const active = document.querySelector('#sideNav .nav-btn.on[data-go], #sideNav .nav-btn.active[data-go], .nav-btn.on[data-go], .nav-item.active[data-go], nav [data-go].on, nav [data-go].active');
+    let screen = active ? active.getAttribute('data-go') : '';
+    if (!screen && (document.getElementById('mdrAuditCsv') || document.getElementById('mdrAuditClear'))) screen = 'audit';
     const content = document.getElementById('content');
     if (!content) return;
     const old = content.querySelector('.mx-sa-panel');
