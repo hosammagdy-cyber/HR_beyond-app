@@ -6,7 +6,7 @@
 window.MAXHRM_LIVE_CONFIG = window.BEYOND_LIVE_CONFIG = {
   url: "https://grwptanungnqllvpqeag.supabase.co",
   publishableKey: "sb_publishable_L7tlAD7JyA0KO87FK9fgUw_7RUr2jfb",
-  readOnlyMode: true
+  readOnlyMode: false
 };
 </script>
 
@@ -5756,7 +5756,7 @@ html, body, #app, #mainCol, #content {
     </div>
     <div id="sideNav"></div>
     <div style="margin-top:auto;padding-top:12px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:6px">
-      <div id="mxBuildTag" style="text-align:center;font-size:10px;color:var(--muted);font-weight:700;letter-spacing:.4px;opacity:.75">MaxHRM v4.29 · Shared Audit</div>
+      <div id="mxBuildTag" style="text-align:center;font-size:10px;color:var(--muted);font-weight:700;letter-spacing:.4px;opacity:.75">MaxHRM v4.30 · Live Edit</div>
       <button id="outBtn" class="btn full" type="button"></button>
     </div>
   </aside>
@@ -13656,7 +13656,7 @@ body.mx-gonly #addEmpDemo { display:none !important; }
   if (window.__MAXHRM_UPDATER_V414__) return;
   window.__MAXHRM_UPDATER_V414__ = true;
 
-  const CURRENT_VERSION = '4.29';
+  const CURRENT_VERSION = '4.30';
   let waitingSW = null;
   let detectedVersion = '';
   let dismissedVer = '';
@@ -14488,6 +14488,353 @@ body.mx-gonly #addEmpDemo { display:none !important; }
   setInterval(injectPanel, 1200);
 
   window.MaxHRMSharedAudit = { refresh: () => { const p = document.querySelector('.mx-sa-panel'); if (p) loadSharedAudit(p); } };
+})();
+</script>
+
+<style id="maxhrmLiveEditV430CSS">
+.mx-le-btn{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:7px 13px;border-radius:10px;border:1px solid rgba(14,165,233,.45);
+  background:linear-gradient(135deg,#0284c7,#0ea5e9);color:#fff;
+  font-family:inherit;font-size:12.5px;font-weight:700;cursor:pointer;
+  box-shadow:0 2px 10px rgba(14,165,233,.25);transition:transform .12s,opacity .15s;
+}
+.mx-le-btn:hover{opacity:.93;transform:translateY(-1px)}
+.mx-le-bar{
+  display:flex;align-items:center;justify-content:flex-end;gap:8px;
+  margin:0 0 10px;flex-wrap:wrap;
+}
+.mx-le-ov{
+  position:fixed;inset:0;z-index:2147483640;display:none;
+  align-items:center;justify-content:center;padding:16px;
+  background:rgba(2,6,23,.68);backdrop-filter:blur(6px);
+}
+.mx-le-ov.open{display:flex}
+.mx-le-card{
+  width:min(760px,96vw);max-height:90vh;overflow:hidden;
+  display:flex;flex-direction:column;
+  background:var(--card,#fff);color:var(--ink,#0f172a);
+  border:1px solid var(--line,#cbd5e1);border-radius:18px;
+  box-shadow:0 24px 60px rgba(0,0,0,.35);
+}
+.mx-le-hd{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:14px 18px;border-bottom:1px solid var(--line,#e2e8f0);
+}
+.mx-le-hd h3{margin:0;font-size:15.5px;font-weight:800}
+.mx-le-body{padding:14px 18px;overflow-y:auto;display:flex;flex-direction:column;gap:12px}
+.mx-le-search{
+  width:100%;padding:9px 12px;border-radius:10px;
+  border:1px solid var(--line,#cbd5e1);background:var(--bg,#f8fafc);color:var(--ink,#0f172a);
+  font-family:inherit;font-size:13px;
+}
+.mx-le-list{
+  max-height:170px;overflow-y:auto;border:1px solid var(--line,#e2e8f0);
+  border-radius:10px;display:flex;flex-direction:column;
+}
+.mx-le-item{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:8px 11px;border-bottom:1px solid var(--line,#e2e8f0);
+  background:transparent;color:inherit;border-left:0;border-right:0;border-top:0;
+  text-align:start;cursor:pointer;font-family:inherit;font-size:12.5px;
+}
+.mx-le-item:last-child{border-bottom:0}
+.mx-le-item:hover,.mx-le-item.sel{background:rgba(14,165,233,.12)}
+.mx-le-grid{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;
+}
+.mx-le-fld{display:flex;flex-direction:column;gap:4px}
+.mx-le-fld label{font-size:11px;font-weight:700;opacity:.75}
+.mx-le-fld input,.mx-le-fld textarea{
+  width:100%;padding:8px 10px;border-radius:9px;
+  border:1px solid var(--line,#cbd5e1);background:var(--bg,#f8fafc);color:var(--ink,#0f172a);
+  font-family:inherit;font-size:12.5px;
+}
+.mx-le-ft{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+  padding:12px 18px;border-top:1px solid var(--line,#e2e8f0);
+}
+.mx-le-note{font-size:11.5px;opacity:.75}
+.mx-le-save{
+  padding:8px 16px;border-radius:10px;border:0;
+  background:#0284c7;color:#fff;font-family:inherit;font-size:13px;font-weight:800;cursor:pointer;
+}
+.mx-le-save:disabled{opacity:.5;cursor:not-allowed}
+</style>
+<script id="maxhrmLiveEditV430JS">
+(function(){
+  'use strict';
+  if (window.__MAXHRM_LIVE_EDIT_V430__) return;
+  window.__MAXHRM_LIVE_EDIT_V430__ = true;
+
+  const isAr = () => document.documentElement.lang === 'ar' || document.documentElement.dir === 'rtl';
+  const tr = (en, ar) => isAr() ? ar : en;
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+  const toast = (msg, kind) => {
+    if (window.MaxHRMCore && typeof window.MaxHRMCore.toast === 'function') window.MaxHRMCore.toast(msg, kind || 'info');
+    else alert(msg);
+  };
+
+  // All 8 core tables wired to shared_audit_log + Owner Rollback
+  const MODULES = {
+    employees:  { table:'employees',      en:'Employees',      ar:'الموظفين',        perm:(P)=> P.owner || P.hrEdit },
+    leaves:     { table:'leaves',         en:'Leaves',         ar:'الإجازات',        perm:(P)=> P.owner || P.hrEdit || P.approveLeave },
+    gate:       { table:'gate_passes',    en:'Gate Passes',    ar:'تصاريح الدخول',   perm:(P)=> P.owner || P.gate },
+    housing:    { table:'housing_beds',   en:'Housing Beds',   ar:'تسكين الغرف',     perm:(P)=> P.owner || P.accom },
+    fleet:      { table:'fleet_vehicles', en:'Fleet Vehicles', ar:'الأسطول',         perm:(P)=> P.owner || P.fleet },
+    payroll:    { table:'payroll',        en:'Payroll',        ar:'الرواتب',         perm:(P)=> P.owner || P.payroll },
+    custody:    { table:'custodies',      en:'Custodies',      ar:'العُهد',          perm:(P)=> P.owner || P.petty || P.admin },
+    attendance: { table:'punch_log',      en:'Attendance',     ar:'الحضور والبصمة',  perm:(P)=> P.owner || P.att }
+  };
+
+  const READONLY_COLS = new Set(['id','created_at','updated_at','rolled_back_at','rolled_back_by']);
+
+  function getAuth(){
+    const cfg = window.MAXHRM_LIVE_CONFIG || window.BEYOND_LIVE_CONFIG || {};
+    const url = String(cfg.url || cfg.supabaseUrl || 'https://grwptanungnqllvpqeag.supabase.co').replace(/\/+$/, '');
+    const apikey = cfg.publishableKey || cfg.anonKey || '';
+    let tok = apikey;
+    try {
+      const s = JSON.parse(localStorage.getItem('maxhrm_sb_session_v1') || 'null');
+      if (s && s.access_token) tok = s.access_token;
+    } catch(_){}
+    return {
+      url,
+      headers: {
+        'apikey': apikey,
+        'Authorization': 'Bearer ' + tok,
+        'Content-Type': 'application/json',
+        'Prefer': 'return=representation',
+        'x-app-source': 'MaxHRM'
+      }
+    };
+  }
+
+  function detectScreen(){
+    const sel = '#sideNav .nav-btn.on[data-go], #sideNav .nav-btn.active[data-go], .nav-btn.on[data-go], .nav-item.active[data-go], nav [data-go].on, nav [data-go].active';
+    const el = document.querySelector(sel);
+    if (el) return el.getAttribute('data-go') || '';
+    if (document.getElementById('mdrPayCsv')) return 'payroll';
+    return '';
+  }
+
+  function labelOf(row){
+    if (!row) return '';
+    const bits = [
+      row.no || row.emp_no || row.pass_no || row.plate || row.code,
+      row.en || row.name || row.title || row.ar || row.driver_name || row.building || row.room,
+      row.dept || row.project || row.site || row.type || row.status || row.work_date || row.start_date || row.start
+    ].filter(v => v != null && String(v).trim() !== '').map(String);
+    return bits.slice(0, 3).join(' · ') || ('ID: ' + String(row.id || ''));
+  }
+
+  function ensureModal(){
+    let ov = document.getElementById('mxLeOverlay');
+    if (ov) return ov;
+    ov = document.createElement('div');
+    ov.id = 'mxLeOverlay';
+    ov.className = 'mx-le-ov';
+    ov.innerHTML = `
+      <div class="mx-le-card">
+        <div class="mx-le-hd">
+          <h3 id="mxLeTitle"></h3>
+          <button type="button" class="mx-io-btn" id="mxLeClose">✕</button>
+        </div>
+        <div class="mx-le-body">
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <input type="search" class="mx-le-search" id="mxLeSearch" style="flex:1;min-width:180px">
+            <button type="button" class="mx-io-btn" id="mxLeNew">＋ ${tr('New Record','سجل جديد')}</button>
+          </div>
+          <div class="mx-le-list" id="mxLeList"></div>
+          <div id="mxLeStatus" style="font-size:12px;opacity:.75"></div>
+          <div class="mx-le-grid" id="mxLeFields"></div>
+        </div>
+        <div class="mx-le-ft">
+          <span class="mx-le-note">⇄ ${tr('Every save writes to live Supabase tagged MaxHRM with Owner-only Undo.','كل حفظ يتسجّل مباشرة في Supabase بشارة MaxHRM وإمكانية تراجع للمالك فقط.')}</span>
+          <button type="button" class="mx-le-save" id="mxLeSave" disabled>💾 ${tr('Save Live','حفظ مباشر')}</button>
+        </div>
+      </div>`;
+    ov.addEventListener('click', e => { if (e.target === ov) ov.classList.remove('open'); });
+    document.body.appendChild(ov);
+    ov.querySelector('#mxLeClose').addEventListener('click', () => ov.classList.remove('open'));
+    return ov;
+  }
+
+  function openEditor(screenKey){
+    const mod = MODULES[screenKey];
+    if (!mod) return;
+    const P = window.MaxHRMRBAC ? window.MaxHRMRBAC.getPermissions() : { owner:false };
+    if (!mod.perm(P)) {
+      toast(tr('You do not have permission to edit this module.','ليس لديك صلاحية تعديل هذا القسم.'), 'warn');
+      return;
+    }
+
+    const db = window.__MAXHRM_LIVE_DB__ || {};
+    const rows = Array.isArray(db[mod.table]) ? db[mod.table] : [];
+    const ov = ensureModal();
+    const titleEl = ov.querySelector('#mxLeTitle');
+    const searchEl = ov.querySelector('#mxLeSearch');
+    const listEl = ov.querySelector('#mxLeList');
+    const fieldsEl = ov.querySelector('#mxLeFields');
+    const statusEl = ov.querySelector('#mxLeStatus');
+    const saveBtn = ov.querySelector('#mxLeSave');
+    const newBtn = ov.querySelector('#mxLeNew');
+
+    titleEl.textContent = `✏️ ${tr('Live Edit','تعديل مباشر')} · ${tr(mod.en, mod.ar)} (${mod.table})`;
+    searchEl.placeholder = tr('Search records...','ابحث عن السجل...');
+    searchEl.value = '';
+    fieldsEl.innerHTML = '';
+    statusEl.textContent = tr('Select a record above (or click New Record).','اختر سجلاً من القائمة أعلاه (أو اضغط سجل جديد).');
+    saveBtn.disabled = true;
+
+    let selectedRow = null;
+    let isNew = false;
+
+    function buildFields(rowObj, creating){
+      selectedRow = rowObj;
+      isNew = creating;
+      const sampleCols = Object.keys(rowObj || {}).filter(k => !READONLY_COLS.has(k) && typeof rowObj[k] !== 'object' || rowObj[k] === null);
+      if (!sampleCols.length) {
+        fieldsEl.innerHTML = `<div style="font-size:12.5px;opacity:.75">${tr('No editable scalar fields detected.','لا توجد حقول قابلة للتعديل.')}</div>`;
+        saveBtn.disabled = true;
+        return;
+      }
+      fieldsEl.innerHTML = sampleCols.map(k => {
+        const val = creating ? '' : (rowObj[k] == null ? '' : String(rowObj[k]));
+        const roStatus = (mod.table === 'employees' && k === 'status' && !P.owner) ? 'readonly title="Owner only"' : '';
+        return `<div class="mx-le-fld">
+          <label>${esc(k)}</label>
+          <input type="text" data-col="${esc(k)}" value="${esc(val)}" ${roStatus}>
+        </div>`;
+      }).join('');
+      statusEl.textContent = creating
+        ? tr('Creating new record in ','إنشاء سجل جديد في ') + mod.table
+        : tr('Editing ID: ','تعديل السجل ID: ') + String(rowObj.id);
+      saveBtn.disabled = false;
+    }
+
+    function renderList(){
+      const q = searchEl.value.trim().toLowerCase();
+      const filtered = rows.filter(r => !q || JSON.stringify(r).toLowerCase().includes(q)).slice(0, 60);
+      if (!filtered.length) {
+        listEl.innerHTML = `<div style="padding:10px;font-size:12px;opacity:.7">${tr('No matching records.','لا توجد نتائج مطابقة.')}</div>`;
+        return;
+      }
+      listEl.innerHTML = filtered.map((r, i) => `
+        <button type="button" class="mx-le-item" data-id="${esc(r.id)}">
+          <span>${esc(labelOf(r))}</span>
+          <span style="opacity:.55;font-size:11px">#${esc(String(r.id || i).slice(0,8))}</span>
+        </button>`).join('');
+      listEl.querySelectorAll('.mx-le-item').forEach(btn => {
+        btn.addEventListener('click', () => {
+          listEl.querySelectorAll('.mx-le-item').forEach(b => b.classList.remove('sel'));
+          btn.classList.add('sel');
+          const id = btn.getAttribute('data-id');
+          const hit = rows.find(r => String(r.id) === String(id));
+          if (hit) buildFields(hit, false);
+        });
+      });
+    }
+
+    searchEl.oninput = renderList;
+    newBtn.onclick = () => {
+      if (!rows.length) {
+        toast(tr('Wait for records to load first to match exact columns.','انتظر تحميل السجلات أولاً لمطابقة الأعمدة الحقيقية.'), 'warn');
+        return;
+      }
+      listEl.querySelectorAll('.mx-le-item').forEach(b => b.classList.remove('sel'));
+      buildFields(rows[0], true);
+    };
+
+    saveBtn.onclick = async () => {
+      if (!selectedRow) return;
+      const inputs = fieldsEl.querySelectorAll('input[data-col]');
+      const payload = {};
+      inputs.forEach(inp => {
+        if (inp.hasAttribute('readonly')) return;
+        const col = inp.getAttribute('data-col');
+        const newVal = inp.value;
+        if (isNew) {
+          if (newVal !== '') payload[col] = newVal;
+        } else {
+          const oldVal = selectedRow[col] == null ? '' : String(selectedRow[col]);
+          if (newVal !== oldVal) payload[col] = newVal === '' ? null : newVal;
+        }
+      });
+      if (!Object.keys(payload).length) {
+        toast(tr('No changes detected.','لا توجد تغييرات للحفظ.'), 'info');
+        return;
+      }
+
+      saveBtn.disabled = true;
+      saveBtn.textContent = tr('Saving...','جارٍ الحفظ...');
+      try {
+        const { url, headers } = getAuth();
+        const endpoint = isNew
+          ? `${url}/rest/v1/${encodeURIComponent(mod.table)}`
+          : `${url}/rest/v1/${encodeURIComponent(mod.table)}?id=eq.${encodeURIComponent(selectedRow.id)}`;
+        const res = await fetch(endpoint, {
+          method: isNew ? 'POST' : 'PATCH',
+          headers,
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) {
+          let errMsg = '';
+          try { const ej = await res.json(); errMsg = ej.message || ej.hint || ej.details || ''; } catch(_){}
+          toast(tr(`Save blocked (HTTP ${res.status}): ${errMsg}`, `تم رفض الحفظ (HTTP ${res.status}): ${errMsg}`), 'err');
+          saveBtn.disabled = false;
+          saveBtn.textContent = '💾 ' + tr('Save Live','حفظ مباشر');
+          return;
+        }
+        const saved = await res.json().catch(() => []);
+        toast(tr('Saved to live Supabase & logged as MaxHRM!','تم الحفظ مباشرة على Supabase وتسجيله بشارة MaxHRM!'), 'ok');
+        ov.classList.remove('open');
+        if (typeof window.__MAXHRM_RELOAD_ALL__ === 'function') {
+          try { await window.__MAXHRM_RELOAD_ALL__(); } catch(_){}
+        } else if (Array.isArray(saved) && saved[0]) {
+          if (isNew) rows.unshift(saved[0]);
+          else Object.assign(selectedRow, saved[0]);
+        }
+        if (window.MaxHRMSharedAudit && typeof window.MaxHRMSharedAudit.refresh === 'function') {
+          try { window.MaxHRMSharedAudit.refresh(); } catch(_){}
+        }
+      } catch (e) {
+        toast(tr('Network error while saving.','خطأ اتصال أثناء الحفظ.'), 'err');
+      } finally {
+        saveBtn.disabled = false;
+        saveBtn.textContent = '💾 ' + tr('Save Live','حفظ مباشر');
+      }
+    };
+
+    renderList();
+    ov.classList.add('open');
+  }
+
+  function injectEditButton(){
+    const screen = detectScreen();
+    const mod = MODULES[screen];
+    const content = document.getElementById('content');
+    if (!content) return;
+    const old = content.querySelector('.mx-le-bar');
+    if (!mod) { if (old) old.remove(); return; }
+    const P = window.MaxHRMRBAC ? window.MaxHRMRBAC.getPermissions() : { owner:false };
+    if (!mod.perm(P)) { if (old) old.remove(); return; }
+    if (old && old.getAttribute('data-mod') === screen) return;
+    if (old) old.remove();
+
+    const bar = document.createElement('div');
+    bar.className = 'mx-le-bar';
+    bar.setAttribute('data-mod', screen);
+    bar.innerHTML = `<button type="button" class="mx-le-btn" id="mxLeOpenBtn">✏️ ${tr('Edit Live · ', 'تعديل مباشر · ') + tr(mod.en, mod.ar)}</button>`;
+    const ioBar = content.querySelector('.mx-io-bar');
+    if (ioBar && ioBar.parentNode === content) ioBar.insertAdjacentElement('afterend', bar);
+    else content.insertBefore(bar, content.firstChild);
+    bar.querySelector('#mxLeOpenBtn').addEventListener('click', () => openEditor(screen));
+  }
+
+  setTimeout(injectEditButton, 700);
+  setInterval(injectEditButton, 1200);
+  window.MaxHRMLiveEdit = { open: openEditor, modules: Object.keys(MODULES) };
 })();
 </script>
 </body>
