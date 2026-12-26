@@ -5793,7 +5793,7 @@ html, body, #app, #mainCol, #content {
     </div>
     <div id="sideNav"></div>
     <div style="margin-top:auto;padding-top:12px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:6px">
-      <div id="mxBuildTag" style="text-align:center;font-size:10px;color:var(--muted);font-weight:700;letter-spacing:.4px;opacity:.75">MaxHRM v4.13 · Live RLS</div>
+      <div id="mxBuildTag" style="text-align:center;font-size:10px;color:var(--muted);font-weight:700;letter-spacing:.4px;opacity:.75">MaxHRM v4.18 · HRMgr Exact</div>
       <button id="outBtn" class="btn full" type="button"></button>
     </div>
   </aside>
@@ -7317,22 +7317,57 @@ html, body, #app, #mainCol, #content {
       const mgrRe = /manager|director|head|chief|vp|evp|ceo|مدير|رئيس/i;
       const leadRe = /lead|supervisor|foreman|senior|مشرف|قائد|مسؤول/i;
 
-      // Pick top executive (EVP) from active employees
-      const evpEmp = E.find(e=>/evp|ceo|general manager|executive|مدير عام|نائب الرئيس|تنفيذي/i.test((e.title||'')+' '+(e.en||''))) || E[0] || null;
+      // EXACT HRMgr rule: isOut(e)
+      const isOutHRMgr = (e) => {
+        if(!e) return true;
+        const st = String(e.status || e.emp_status || '').trim();
+        const noticeEnd = String(e.notice_end || e.noticeEnd || '').slice(0,10);
+        const today = new Date().toISOString().slice(0,10);
+        return st === 'Inactive' || ((st === 'Terminated' || st === 'Resigned') && !!noticeEnd && noticeEnd < today);
+      };
+      const isActiveForOrg = (e) => !isOutHRMgr(e);
+      // Read HRMgr explicit ORG assignment rules from settings table when available
+      const liveSettings = (window.__MAXHRM_LIVE_DB__ && Array.isArray(window.__MAXHRM_LIVE_DB__.settings)) ? window.__MAXHRM_LIVE_DB__.settings : [];
+      let hrOrg = {};
+      try {
+        const sRow = liveSettings.find(s => String(s.key || s.name || s.id || '').toLowerCase() === 'org');
+        if (sRow && sRow.value) hrOrg = (typeof sRow.value === 'string') ? JSON.parse(sRow.value) : sRow.value;
+      } catch(_){}
+      const orgEmpById = (id) => {
+        if (!id) return null;
+        const e = E.find(x => String(x.id) === String(id) || String(x.no) === String(id));
+        return (e && isActiveForOrg(e)) ? e : null; // Never seat Inactive/Resigned employees as leaders!
+      };
 
-      // Build hierarchy: Department -> Teams -> Members (plus unassigned count)
+      // Pick top executive (EVP) from active employees only (preferring HRMgr ORG.evp)
+      const evpEmp = orgEmpById(hrOrg.evp)
+        || E.find(e=>isActiveForOrg(e) && /evp|ceo|general manager|executive|مدير عام|نائب الرئيس|تنفيذي/i.test((e.title||'')+' '+(e.en||'')))
+        || E.find(isActiveForOrg) || null;
+
+      // Build hierarchy: Department -> Teams -> Members (exclude Inactive leaders & avoid duplicating EVP in Unassigned)
       const deptMap = {};
       E.forEach(e=>{
-        const dName = (e.dept||'').trim() || t('Unassigned','غير مصنّف');
+        const rawDept = (e.dept||'').trim();
+        if (evpEmp && String(e.id) === String(evpEmp.id) && !rawDept) return; // Don't duplicate EVP under Unassigned
+        const dName = rawDept || t('Unassigned','غير مصنّف');
         if(!deptMap[dName]) deptMap[dName] = { name:dName, mgr:null, employees:[], teams:{}, noTeam:0 };
         const D = deptMap[dName];
         D.employees.push(e);
-        if(!D.mgr && mgrRe.test(e.title||'')) D.mgr = e;
+        if(!D.mgr){
+          const assignedMgr = hrOrg.dept && hrOrg.dept[dName] ? orgEmpById(hrOrg.dept[dName]) : null;
+          if(assignedMgr) D.mgr = assignedMgr;
+          else if(isActiveForOrg(e) && mgrRe.test(e.title||'')) D.mgr = e;
+        }
         const tm = (e.team||'').trim();
         if(tm){
           if(!D.teams[tm]) D.teams[tm] = { name:tm, leader:null, members:[] };
           D.teams[tm].members.push(e);
-          if(!D.teams[tm].leader && leadRe.test(e.title||'')) D.teams[tm].leader = e;
+          if(!D.teams[tm].leader){
+            const tKey = dName + '|' + tm;
+            const assignedLead = hrOrg.team && (hrOrg.team[tKey] || hrOrg.team[tm]) ? orgEmpById(hrOrg.team[tKey] || hrOrg.team[tm]) : null;
+            if(assignedLead) D.teams[tm].leader = assignedLead;
+            else if(isActiveForOrg(e) && leadRe.test(e.title||'')) D.teams[tm].leader = e;
+          }
         } else {
           D.noTeam++;
         }
@@ -12417,31 +12452,90 @@ html, body, #app, #mainCol, #content {
     return null;
   }
 
+  // EXACT HRMgr rules: isOut(e), nextWork (skip Friday), dueOf(e), overdueOf(e)
+  function hrTodayYmd(){
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  }
+  function hrToDate(s){ return new Date(String(s).slice(0,10) + 'T00:00:00'); }
+  function hrYmd(d){
+    return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  }
+  function hrNextWork(toDateStr){
+    const d = hrToDate(toDateStr);
+    if (isNaN(d.getTime())) return '';
+    d.setDate(d.getDate() + 1);
+    while (d.getDay() === 5) d.setDate(d.getDate() + 1); // Skip Friday (Kuwait weekend)
+    return hrYmd(d);
+  }
+  function hrWdBetween(aStr, bStr){
+    const a = hrToDate(aStr), b = hrToDate(bStr);
+    if (isNaN(a.getTime()) || isNaN(b.getTime()) || b < a) return 0;
+    let n = 0, x = new Date(a);
+    while (x < b) {
+      if (x.getDay() !== 5) n++;
+      x.setDate(x.getDate() + 1);
+    }
+    return n;
+  }
+  function hrIsOut(e){
+    if (!e) return true;
+    const st = String(e.status || e.emp_status || '').trim();
+    const noticeEnd = String(e.notice_end || e.noticeEnd || '').slice(0,10);
+    const t = hrTodayYmd();
+    return st === 'Inactive' || ((st === 'Terminated' || st === 'Resigned') && !!noticeEnd && noticeEnd < t);
+  }
   function getLeaveOverdueList(){
     const db = window.__MAXHRM_LIVE_DB__ || {};
     const st = window.__MAXHRM_STATE__ || {};
     const leaves = (Array.isArray(db.leaves) && db.leaves.length) ? db.leaves : (Array.isArray(st.leaves) ? st.leaves : []);
-    const byEmp = new Map();
-    leaves.forEach(l => {
-      const s = String(l.status || '').toLowerCase();
-      if (/return|cancel|reject|clos|done|complet/.test(s)) return;
-      const ret = l.return_date || l.end_date || l.to_date || l.expected_return || l.ret || '';
-      const late = daysSince(ret);
-      if (late === null || late <= 0) return;
-      const emp = findMerged(l.emp_id || l.emp || l.emp_no || l.employee_id);
-      if (!emp) return;
-      const est = String(emp.status || emp.emp_status || '').toLowerCase();
-      // Exclude Inactive / Resigned / Terminated from overdue leave alerts
-      if (/inactive|resign|terminat|exit|left|cancel|غير نشط|مستقيل|مفصول|منتهي/.test(est)) return;
-      const key = String(emp.id || emp.no || emp.emp_no || '').trim();
-      if (!key) return;
-      // Keep only the single latest/most-relevant overdue leave per employee (no duplicates!)
-      const prev = byEmp.get(key);
-      if (!prev || String(ret) > prev.ret) {
-        byEmp.set(key, { emp, ret: String(ret).slice(0,10), lateDays: late });
+    const emps = (Array.isArray(db.employees) && db.employees.length) ? db.employees : (Array.isArray(st.employees) ? st.employees : []);
+    const t = hrTodayYmd();
+    const out = [];
+    const seen = new Set();
+
+    emps.forEach(rawE => {
+      const e = findMerged(rawE.id || rawE.no || rawE.emp_no) || rawE;
+      const eid = String(e.id || '').trim();
+      const eno = String(e.no || e.emp_no || '').trim();
+      const key = eid || eno;
+      if (!key || seen.has(key)) return;
+      seen.add(key);
+
+      // EXACT HRMgr dueOf(e) rule 1: ONLY employees whose status is 'On leave' (and not isOut)
+      if (String(e.status || '').trim() !== 'On leave' || hrIsOut(e)) return;
+
+      // Collect Approved leaves for this employee
+      const ls = leaves.filter(l => {
+        const lid = String(l.emp_id || l.emp || '').trim();
+        const lno = String(l.emp_no || '').trim();
+        const matchEmp = (eid && lid === eid) || (eno && (lno === eno || lid === eno));
+        if (!matchEmp) return false;
+        const s = String(l.status || '').toLowerCase();
+        return s === 'approved' || s === 'معتمدة' || s === 'معتمد';
+      }).map(l => ({
+        raw: l,
+        from: String(l.from_date || l.start_date || l.from || '').slice(0,10),
+        to: String(l.to_date || l.end_date || l.return_date || l.to || '').slice(0,10),
+        rt: String(l.rt || '').toLowerCase()
+      })).filter(x => x.from && x.to);
+
+      // EXACT HRMgr dueOf(e) rule 2: skip if ANY approved leave covers today
+      if (!ls.length || ls.some(l => l.from <= t && t <= l.to)) return;
+
+      // EXACT HRMgr dueOf(e) rule 3: take the single latest Approved leave ending BEFORE today
+      const last = ls.filter(l => l.to < t).sort((a,b) => b.to.localeCompare(a.to))[0];
+      if (!last || last.rt === 'cancelled') return;
+
+      // EXACT HRMgr dueOf(e) rule 4: ret = nextWork(last.to) skipping Friday
+      const ret = hrNextWork(last.to);
+      if (!ret || t < ret) return;
+      const days = Math.round((hrToDate(t) - hrToDate(ret)) / 86400000);
+      if (days > 0) {
+        out.push({ emp: e, ret, lateDays: days, wd: hrWdBetween(ret, t) });
       }
     });
-    return Array.from(byEmp.values()).sort((a,b) => b.lateDays - a.lateDays);
+    return out.sort((a,b) => b.lateDays - a.lateDays);
   }
 
   function getHousingVacateList(){
@@ -12561,7 +12655,7 @@ html, body, #app, #mainCol, #content {
   setInterval(schedule, 1500);
   setTimeout(schedule, 600);
 
-  window.MaxHRMRules = { getLeaveOverdueList, getHousingVacateList, noticeOverdueDays, statusClass };
+  window.MaxHRMRules = { getLeaveOverdueList, getHousingVacateList, noticeOverdueDays, statusClass, isOut: hrIsOut, nextWork: hrNextWork, wdBetween: hrWdBetween, REST_SAT: ['1628','2657'] };
 })();
 </script>
 
@@ -13551,5 +13645,260 @@ body.mx-gonly #addEmpDemo { display:none !important; }
   };
 })();
 </script>
+<style id="maxhrmUpdaterV414CSS">
+#mxUpdateBanner{
+  position:fixed;bottom:84px;left:50%;transform:translateX(-50%);
+  z-index:2147483645;display:none;align-items:center;gap:12px;
+  width:min(94vw,460px);padding:11px 14px;border-radius:14px;
+  background:var(--card,#0f172a);color:var(--ink,#f8fafc);
+  border:1px solid var(--accent,#4338ca);
+  box-shadow:0 16px 40px rgba(15,23,42,.32);
+  animation:mxToastIn .25s ease;
+}
+#mxUpdateBanner.show{display:flex}
+.mx-upd-ico{
+  width:34px;height:34px;border-radius:10px;flex-shrink:0;
+  background:rgba(67,56,202,.18);color:var(--accent,#818cf8);
+  display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:800;
+}
+.mx-upd-txt{flex:1;min-width:0;line-height:1.3}
+.mx-upd-txt b{display:block;font-size:13px;font-weight:800}
+.mx-upd-txt span{display:block;font-size:11.5px;opacity:.76;margin-top:2px}
+#mxUpdateBtn{
+  flex-shrink:0;border:none;border-radius:10px;
+  background:var(--accent,#4338ca);color:#fff;
+  padding:8px 14px;font-size:12px;font-weight:800;letter-spacing:.3px;
+  cursor:pointer;white-space:nowrap;
+}
+#mxUpdateBtn:disabled{opacity:.65;cursor:wait}
+#mxUpdateClose{
+  flex-shrink:0;background:transparent;border:none;color:var(--ink,#94a3b8);
+  font-size:18px;line-height:1;padding:2px 4px;cursor:pointer;opacity:.7;
+}
+#mxUpdateClose:hover{opacity:1}
+</style>
+<script id="maxhrmUpdaterV414JS">
+(function(){
+  if (window.__MAXHRM_UPDATER_V414__) return;
+  window.__MAXHRM_UPDATER_V414__ = true;
+
+  const CURRENT_VERSION = '4.18';
+  let waitingSW = null;
+  let detectedVersion = '';
+  let dismissedVer = '';
+  let checking = false;
+
+  function isAr(){
+    return (document.documentElement.lang || '').toLowerCase().startsWith('ar') || document.documentElement.dir === 'rtl';
+  }
+  function tr(en, ar){ return isAr() ? ar : en; }
+
+  function ensureBanner(){
+    let el = document.getElementById('mxUpdateBanner');
+    if (el) return el;
+    el = document.createElement('div');
+    el.id = 'mxUpdateBanner';
+    el.setAttribute('role', 'status');
+    el.setAttribute('aria-live', 'polite');
+    el.innerHTML = `
+      <div class="mx-upd-ico">↻</div>
+      <div class="mx-upd-txt">
+        <b id="mxUpdTitle"></b>
+        <span id="mxUpdSub"></span>
+      </div>
+      <button type="button" id="mxUpdateBtn"></button>
+      <button type="button" id="mxUpdateClose" aria-label="Dismiss">×</button>`;
+    document.body.appendChild(el);
+    document.getElementById('mxUpdateBtn').addEventListener('click', applyUpdate);
+    document.getElementById('mxUpdateClose').addEventListener('click', function(){
+      dismissedVer = detectedVersion || 'sw';
+      el.classList.remove('show');
+    });
+    return el;
+  }
+
+  function showBanner(newVer){
+    const key = newVer || 'sw';
+    if (dismissedVer === key) return;
+    detectedVersion = newVer || detectedVersion;
+    const el = ensureBanner();
+    document.getElementById('mxUpdTitle').textContent = newVer
+      ? tr(`New Version Available (v${newVer})`, `يتوفر تحديث جديد (v${newVer})`)
+      : tr('New Version Available', 'يتوفر تحديث جديد للتطبيق');
+    document.getElementById('mxUpdSub').textContent = tr(
+      'Tap UPDATE to load the latest fixes cleanly.',
+      'اضغط تحديث لتحميل أحدث الإصلاحات فورًا.'
+    );
+    document.getElementById('mxUpdateBtn').textContent = tr('UPDATE', 'تحديث');
+    el.classList.add('show');
+  }
+
+  async function applyUpdate(){
+    const btn = document.getElementById('mxUpdateBtn');
+    if (btn) { btn.disabled = true; btn.textContent = tr('Updating...', 'جارٍ التحديث...'); }
+    try {
+      if (waitingSW) {
+        waitingSW.postMessage({ type: 'SKIP_WAITING' });
+      }
+      if ('caches' in window) {
+        const keys = await caches.keys();
+        await Promise.all(keys.filter(k => k.startsWith('maxhrm-shell-')).map(k => caches.delete(k)));
+      }
+    } catch(_){}
+    // Force fresh navigation without losing user session/preferences
+    const u = new URL(location.href);
+    u.searchParams.set('v', detectedVersion || String(Date.now()));
+    setTimeout(() => location.replace(u.toString()), 250);
+  }
+
+  // 1) Check version.json directly (works on Desktop, Safari iOS, PWA & shortcuts)
+  async function checkVersionJson(){
+    if (checking || !navigator.onLine) return;
+    if (location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') return;
+    checking = true;
+    try {
+      const res = await fetch('./version.json?t=' + Date.now(), { cache: 'no-store' });
+      if (!res.ok) return;
+      const data = await res.json();
+      const remoteVer = String(data && data.version ? data.version : '').trim();
+      if (remoteVer && remoteVer !== CURRENT_VERSION) {
+        showBanner(remoteVer);
+      }
+    } catch(_){} finally {
+      checking = false;
+    }
+  }
+
+  // 2) Hook Service Worker lifecycle for waiting updates
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+    navigator.serviceWorker.getRegistration('./sw.js').then(reg => {
+      if (!reg) return;
+      if (reg.waiting && navigator.serviceWorker.controller) {
+        waitingSW = reg.waiting;
+        showBanner('');
+      }
+      reg.addEventListener('updatefound', () => {
+        const nw = reg.installing;
+        if (!nw) return;
+        nw.addEventListener('statechange', () => {
+          if (nw.state === 'installed' && navigator.serviceWorker.controller) {
+            waitingSW = nw;
+            checkVersionJson().then(() => showBanner(detectedVersion));
+          }
+        });
+      });
+      // Re-check when returning to app from background
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+          reg.update().catch(() => {});
+          checkVersionJson();
+        }
+      });
+    }).catch(() => {});
+  }
+
+  // Check on startup + every 10 minutes
+  setTimeout(checkVersionJson, 3000);
+  setInterval(checkVersionJson, 600000);
+
+  // Public helper (so Owner can preview/test banner anytime via console: MaxHRMUpdater.test())
+  window.MaxHRMUpdater = {
+    version: CURRENT_VERSION,
+    checkNow: checkVersionJson,
+    applyUpdate,
+    test: () => showBanner('4.15-test')
+  };
+})();
+</script>
+<style id="maxhrmSplashV415CSS">
+.mx-hxm-bridge-hero{
+  position:relative;overflow:hidden;border-radius:16px;margin:0 0 14px;
+  background:radial-gradient(circle at 50% 42%, #0e3a6e 0%, #061830 70%, #040f1f 100%);
+  border:1px solid rgba(96,165,250,.22);
+  padding:0;text-align:center;
+  perspective:900px;
+}
+.mx-hxm-bridge-media{
+  position:relative;width:100%;aspect-ratio:4/3.1;overflow:hidden;
+  transform-style:preserve-3d;transition:transform .28s ease-out;
+}
+.mx-hxm-bridge-media img{
+  width:100%;height:100%;object-fit:cover;object-position:center 22%;display:block;
+  animation:mxBridgeIn .85s ease both;
+}
+.mx-hxm-bridge-glow{
+  position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(circle at 50% 46%, rgba(56,189,248,.22), transparent 46%);
+  animation:mxBridgePulse 4.5s ease-in-out infinite;
+}
+.mx-hxm-bridge-caption{
+  padding:10px 14px 12px;
+  background:linear-gradient(180deg, rgba(6,24,48,.15) 0%, rgba(5,18,36,.96) 100%);
+}
+.mx-hxm-wordmark{
+  font-size:21px;font-weight:900;letter-spacing:6px;color:#f8fafc;line-height:1.1;
+}
+.mx-hxm-wordmark span{color:#38bdf8}
+.mx-hxm-tagline{
+  font-size:10px;letter-spacing:1.4px;text-transform:uppercase;color:#93c5fd;margin-top:4px;font-weight:700;
+}
+.mx-hxm-quote{
+  font-size:11.5px;color:rgba(226,232,240,.88);margin-top:6px;line-height:1.4;
+}
+@keyframes mxBridgeIn{from{opacity:0;transform:scale(1.04)}to{opacity:1;transform:scale(1)}}
+@keyframes mxBridgePulse{0%,100%{opacity:.45}50%{opacity:1}}
+@media(prefers-reduced-motion:reduce){
+  .mx-hxm-bridge-media img,.mx-hxm-bridge-glow{animation:none !important}
+  .mx-hxm-bridge-media{transition:none !important}
+}
+</style>
+<script id="maxhrmSplashV415JS">
+(function(){
+  if (window.__MAXHRM_SPLASH_V415__) return;
+  window.__MAXHRM_SPLASH_V415__ = true;
+
+  function mountSplash(){
+    // Only attach inside the Auth card when visible (never clutters main dashboard)
+    const authCard = document.querySelector('#authOverlay .auth-card, #loginModal .auth-card, .auth-card, #mxAuthCard');
+    if (!authCard || authCard.querySelector('.mx-hxm-bridge-hero')) return;
+
+    const hero = document.createElement('div');
+    hero.className = 'mx-hxm-bridge-hero';
+    hero.innerHTML = `
+      <div class="mx-hxm-bridge-media" id="mxBridgeMedia">
+        <img src="./hxm-bridge.jpg" alt="HxM — Equal Partnership Between People and Management" loading="eager">
+        <div class="mx-hxm-bridge-glow"></div>
+      </div>
+      <div class="mx-hxm-bridge-caption">
+        <div class="mx-hxm-wordmark">H<span>X</span>M</div>
+        <div class="mx-hxm-tagline">HUMAN RESOURCES · THE BRIDGE · MANAGEMENT</div>
+        <div class="mx-hxm-quote">الإنسان هو الأساس، والتواصل هو الجسر الذي يصنع النجاح.</div>
+      </div>`;
+    authCard.insertBefore(hero, authCard.firstChild);
+
+    // Subtle interactive parallax tilt (mouse / pointer)
+    const media = hero.querySelector('#mxBridgeMedia');
+    if (media && window.matchMedia && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      hero.addEventListener('pointermove', function(e){
+        const r = hero.getBoundingClientRect();
+        const x = ((e.clientX - r.left) / r.width - 0.5) * 6;
+        const y = ((e.clientY - r.top) / r.height - 0.5) * -5;
+        media.style.transform = `rotateY(${x.toFixed(2)}deg) rotateX(${y.toFixed(2)}deg) scale(1.02)`;
+      });
+      hero.addEventListener('pointerleave', function(){
+        media.style.transform = 'rotateY(0deg) rotateX(0deg) scale(1)';
+      });
+    }
+  }
+
+  setTimeout(mountSplash, 150);
+  setTimeout(mountSplash, 800);
+})();
+</script>
+<style id="maxhrmOrgFixV416CSS">
+.org-tree-wrap{overflow-x:auto !important;padding:16px 32px 72px !important;-webkit-overflow-scrolling:touch}
+.org-root{min-width:max-content;margin:0 auto;padding:0 16px}
+.org-children{justify-content:center;flex-wrap:nowrap}
+</style>
 </body>
 </html>

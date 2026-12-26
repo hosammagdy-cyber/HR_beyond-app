@@ -1,10 +1,16 @@
-const CACHE_NAME = 'maxhrm-shell-v4.13';
-const SHELL_ASSETS = ['./', './index.html', './manifest.webmanifest', './config.js'];
+const CACHE_NAME = 'maxhrm-shell-v4.18';
+const SHELL_ASSETS = ['./', './index.html', './manifest.webmanifest', './config.js', './hxm-bridge.jpg'];
 
 self.addEventListener('install', event => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then(cache => cache.addAll(SHELL_ASSETS)).then(() => self.skipWaiting())
+    caches.open(CACHE_NAME).then(cache => cache.addAll(SHELL_ASSETS))
   );
+});
+
+self.addEventListener('message', event => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
 });
 
 self.addEventListener('activate', event => {
@@ -20,12 +26,12 @@ self.addEventListener('fetch', event => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
 
-  // Never cache live Supabase data, auth, or private photo storage
-  if (url.hostname.includes('supabase.co')) {
+  // Never cache live Supabase data or version.json
+  if (url.hostname.includes('supabase.co') || url.pathname.endsWith('/version.json')) {
     return;
   }
 
-  // Network-first for HTML navigations so updates appear immediately
+  // Network-first for HTML navigations
   if (req.mode === 'navigate' || url.pathname.endsWith('.html')) {
     event.respondWith(
       fetch(req).then(res => {
