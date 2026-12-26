@@ -5756,7 +5756,7 @@ html, body, #app, #mainCol, #content {
     </div>
     <div id="sideNav"></div>
     <div style="margin-top:auto;padding-top:12px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:6px">
-      <div id="mxBuildTag" style="text-align:center;font-size:10px;color:var(--muted);font-weight:700;letter-spacing:.4px;opacity:.75">MaxHRM v4.21 · Clean Splash</div>
+      <div id="mxBuildTag" style="text-align:center;font-size:10px;color:var(--muted);font-weight:700;letter-spacing:.4px;opacity:.75">MaxHRM v4.24 · Shared Audit</div>
       <button id="outBtn" class="btn full" type="button"></button>
     </div>
   </aside>
@@ -7289,48 +7289,50 @@ html, body, #app, #mainCol, #content {
         return st === 'Inactive' || ((st === 'Terminated' || st === 'Resigned') && !!noticeEnd && noticeEnd < today);
       };
       const isActiveForOrg = (e) => !isOutHRMgr(e);
-      // Read HRMgr explicit ORG assignment rules from settings table when available
+      // Read EXACT HRMgr settings key 'org.structure' ({ evp, div, proj, team }) — ZERO title guessing!
       const liveSettings = (window.__MAXHRM_LIVE_DB__ && Array.isArray(window.__MAXHRM_LIVE_DB__.settings)) ? window.__MAXHRM_LIVE_DB__.settings : [];
-      let hrOrg = {};
+      let hrOrg = { evp:'', div:{}, proj:{}, team:{} };
       try {
-        const sRow = liveSettings.find(s => String(s.key || s.name || s.id || '').toLowerCase() === 'org');
-        if (sRow && sRow.value) hrOrg = (typeof sRow.value === 'string') ? JSON.parse(sRow.value) : sRow.value;
+        const sRow = liveSettings.find(s => String(s.key || '').trim() === 'org.structure');
+        if (sRow && sRow.value) {
+          const parsed = (typeof sRow.value === 'string') ? JSON.parse(sRow.value) : sRow.value;
+          if (parsed && typeof parsed === 'object') hrOrg = Object.assign({ evp:'', div:{}, proj:{}, team:{} }, parsed);
+        } else {
+          const loc = JSON.parse(localStorage.getItem('staffmanager.org') || 'null');
+          if (loc && typeof loc === 'object') hrOrg = Object.assign({ evp:'', div:{}, proj:{}, team:{} }, loc);
+        }
       } catch(_){}
+
       const orgEmpById = (id) => {
         if (!id) return null;
         const e = E.find(x => String(x.id) === String(id) || String(x.no) === String(id));
-        return (e && isActiveForOrg(e)) ? e : null; // Never seat Inactive/Resigned employees as leaders!
+        if (!e) return null;
+        return isActiveForOrg(e) ? e : null;
       };
 
-      // Pick top executive (EVP) from active employees only (preferring HRMgr ORG.evp)
-      const evpEmp = orgEmpById(hrOrg.evp)
-        || E.find(e=>isActiveForOrg(e) && /evp|ceo|general manager|executive|مدير عام|نائب الرئيس|تنفيذي/i.test((e.title||'')+' '+(e.en||'')))
-        || E.find(isActiveForOrg) || null;
+      // Strictly use Owner-assigned EVP from org.structure (never guess!)
+      const evpEmp = orgEmpById(hrOrg.evp);
 
-      // Build hierarchy: Department -> Teams -> Members (exclude Inactive leaders & avoid duplicating EVP in Unassigned)
+      // Build hierarchy strictly from org.structure assignments — unassigned seats show Vacant!
       const deptMap = {};
       E.forEach(e=>{
         const rawDept = (e.dept||'').trim();
-        if (evpEmp && String(e.id) === String(evpEmp.id) && !rawDept) return; // Don't duplicate EVP under Unassigned
+        if (evpEmp && String(e.id) === String(evpEmp.id) && !rawDept) return;
         const dName = rawDept || t('Unassigned','غير مصنّف');
-        if(!deptMap[dName]) deptMap[dName] = { name:dName, mgr:null, employees:[], teams:{}, noTeam:0 };
+        if(!deptMap[dName]) {
+          const mgrId = (hrOrg.proj && hrOrg.proj[dName]) || (hrOrg.div && hrOrg.div[dName]) || '';
+          deptMap[dName] = { name:dName, mgr:orgEmpById(mgrId), employees:[], teams:{}, noTeam:0 };
+        }
         const D = deptMap[dName];
         D.employees.push(e);
-        if(!D.mgr){
-          const assignedMgr = hrOrg.dept && hrOrg.dept[dName] ? orgEmpById(hrOrg.dept[dName]) : null;
-          if(assignedMgr) D.mgr = assignedMgr;
-          else if(isActiveForOrg(e) && mgrRe.test(e.title||'')) D.mgr = e;
-        }
         const tm = (e.team||'').trim();
         if(tm){
-          if(!D.teams[tm]) D.teams[tm] = { name:tm, leader:null, members:[] };
-          D.teams[tm].members.push(e);
-          if(!D.teams[tm].leader){
+          if(!D.teams[tm]) {
             const tKey = dName + '|' + tm;
-            const assignedLead = hrOrg.team && (hrOrg.team[tKey] || hrOrg.team[tm]) ? orgEmpById(hrOrg.team[tKey] || hrOrg.team[tm]) : null;
-            if(assignedLead) D.teams[tm].leader = assignedLead;
-            else if(isActiveForOrg(e) && leadRe.test(e.title||'')) D.teams[tm].leader = e;
+            const leadId = (hrOrg.team && (hrOrg.team[tKey] || hrOrg.team[tm])) || '';
+            D.teams[tm] = { name:tm, leader:orgEmpById(leadId), members:[] };
           }
+          D.teams[tm].members.push(e);
         } else {
           D.noTeam++;
         }
@@ -13645,7 +13647,7 @@ body.mx-gonly #addEmpDemo { display:none !important; }
   if (window.__MAXHRM_UPDATER_V414__) return;
   window.__MAXHRM_UPDATER_V414__ = true;
 
-  const CURRENT_VERSION = '4.21';
+  const CURRENT_VERSION = '4.24';
   let waitingSW = null;
   let detectedVersion = '';
   let dismissedVer = '';
@@ -14166,19 +14168,271 @@ body.mx-gonly #addEmpDemo { display:none !important; }
 })();
 </script>
 <style id="maxhrmCleanSplashV421CSS">
-/* v4.21: Minimalist splash — symmetrical image + Arabic/English quote ONLY */
+/* v4.22: True full-screen responsive splash (Mobile / iPad / Windows) with quote floating ON the image */
+#hxmSplash{
+  position:fixed !important;inset:0 !important;width:100vw !important;height:100dvh !important;
+  min-height:100vh !important;padding:0 !important;margin:0 !important;
+  background:radial-gradient(circle at 50% 42%, #082347 0%, #05162c 62%, #030d1c 100%) !important;
+  display:flex !important;flex-direction:column !important;align-items:center !important;justify-content:center !important;
+  overflow:hidden !important;
+}
+#hxmSplash .hxm-sp-viewport.mx-sym-stage{
+  position:absolute !important;inset:0 !important;
+  width:100vw !important;height:100dvh !important;max-width:none !important;
+  aspect-ratio:auto !important;margin:0 !important;padding:0 !important;
+  display:flex !important;align-items:center !important;justify-content:center !important;
+  overflow:hidden !important;perspective:1100px !important;
+}
+#hxmSplash .mx-sym-frame{
+  position:relative !important;width:100% !important;height:100% !important;
+  border-radius:0 !important;overflow:hidden !important;
+  -webkit-mask-image:none !important;mask-image:none !important;
+  display:flex !important;align-items:center !important;justify-content:center !important;
+}
+#hxmSplash .mx-sym-img{
+  width:100% !important;height:100% !important;
+  object-fit:contain !important;object-position:center 38% !important;
+  display:block !important;
+  /* Seamlessly melt edges on wide Windows / iPad screens */
+  -webkit-mask-image:radial-gradient(ellipse 88% 92% at 50% 46%, #000 58%, transparent 100%);
+  mask-image:radial-gradient(ellipse 88% 92% at 50% 46%, #000 58%, transparent 100%);
+}
+/* On narrow mobile portrait, fill edge-to-edge cleanly without cropping actors */
+@media (max-aspect-ratio: 4/5){
+  #hxmSplash .mx-sym-img{
+    object-fit:cover !important;object-position:center 32% !important;
+    -webkit-mask-image:none !important;mask-image:none !important;
+  }
+}
+#hxmSplash .mx-sym-vignette{
+  background:
+    linear-gradient(180deg, rgba(3,13,28,.22) 0%, transparent 22%, transparent 64%, rgba(3,13,28,.78) 100%),
+    radial-gradient(circle at 50% 45%, transparent 45%, rgba(3,13,28,.55) 100%) !important;
+}
+
+/* Hide extra titles — keep ONLY the bilingual quote */
 #hxmSplash .hxm-sp-word,
 #hxmSplash .hxm-sp-sub,
-#hxmSplash .hxm-sp-en,
 #hxmSplash .hxm-sp-ar,
 #hxmSplash .hxm-sp-title,
 #hxmSplash .hxm-sp-tag,
 #hxmSplash .hxm-sp-floor{
   display:none !important;
 }
+
+/* Float the bilingual quote RIGHT OVER the lower reflective floor of the image */
+#hxmSplash .hxm-sp-brand{
+  position:fixed !important;left:50% !important;bottom:clamp(26px, 8vh, 76px) !important;
+  transform:translateX(-50%) !important;z-index:20 !important;
+  width:min(92vw, 560px) !important;margin:0 !important;padding:0 !important;
+  pointer-events:none !important;display:flex !important;justify-content:center !important;
+}
 #hxmSplash .hxm-sp-quote{
-  margin-top:20px !important;
+  margin:0 !important;width:100% !important;
+  padding:clamp(12px, 2vw, 16px) clamp(16px, 3vw, 24px) !important;
+  border-radius:16px !important;
+  background:rgba(5, 19, 38, 0.56) !important;
+  border:1px solid rgba(96, 165, 250, 0.30) !important;
+  backdrop-filter:blur(12px) !important;-webkit-backdrop-filter:blur(12px) !important;
+  box-shadow:0 16px 40px rgba(0, 0, 0, .42) !important;
+  text-align:center !important;
+}
+#hxmSplash .hxm-q-ar{
+  font-size:clamp(14.5px, 2.2vw, 18px) !important;font-weight:800 !important;color:#f8fafc !important;
+}
+#hxmSplash .hxm-q-en{
+  font-size:clamp(11.5px, 1.6vw, 13.5px) !important;color:#93c5fd !important;margin-top:4px !important;
+}
+#hxmSplash .hxm-sp-skip{
+  z-index:30 !important;
 }
 </style>
+<style id="maxhrmSharedAuditV424CSS">
+.mx-sa-panel{
+  background:var(--card,#fff);color:var(--ink,#0f172a);
+  border:1px solid var(--line,#e2e8f0);border-radius:16px;
+  padding:14px 16px;margin:0 0 14px;
+}
+.mx-sa-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.mx-sa-head h4{margin:0;font-size:14.5px;font-weight:800}
+.mx-sa-list{display:flex;flex-direction:column;gap:8px;max-height:480px;overflow-y:auto}
+.mx-sa-row{
+  border:1px solid var(--line,#e2e8f0);border-radius:12px;padding:10px 12px;
+  background:var(--bg,#f8fafc);display:flex;flex-direction:column;gap:6px;
+}
+.mx-sa-top{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px}
+.mx-sa-badges{display:flex;align-items:center;flex-wrap:wrap;gap:5px}
+.mx-sa-b{font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:999px}
+.mx-sa-b.app-max{background:rgba(67,56,202,.15);color:#4338ca}
+.mx-sa-b.app-hr{background:rgba(217,119,6,.16);color:#b45309}
+.mx-sa-b.act-INSERT{background:rgba(5,150,105,.14);color:#047857}
+.mx-sa-b.act-UPDATE{background:rgba(2,132,199,.14);color:#0369a1}
+.mx-sa-b.act-DELETE{background:rgba(220,38,38,.14);color:#dc2626}
+.mx-sa-b.act-ROLLBACK{background:rgba(124,58,237,.14);color:#6d28d9}
+.mx-sa-meta{font-size:12px;opacity:.8}
+.mx-sa-undo{
+  border:1px solid #dc2626;background:transparent;color:#dc2626;
+  border-radius:8px;padding:4px 10px;font-size:11.5px;font-weight:800;cursor:pointer;
+}
+.mx-sa-undo:hover{background:#dc2626;color:#fff}
+.mx-sa-undo:disabled{opacity:.45;cursor:not-allowed}
+.mx-sa-diff{font-size:11px;font-family:monospace;background:var(--card,#fff);border:1px solid var(--line,#e2e8f0);border-radius:8px;padding:8px;overflow-x:auto;max-height:140px;white-space:pre-wrap;display:none}
+.mx-sa-diff.open{display:block}
+</style>
+<script id="maxhrmSharedAuditV424JS">
+(function(){
+  if (window.__MAXHRM_SHARED_AUDIT_V424__) return;
+  window.__MAXHRM_SHARED_AUDIT_V424__ = true;
+
+  // 1) Tag every Supabase request from MaxHRM with header: x-app-source: MaxHRM
+  const _prevFetch = window.fetch;
+  if (typeof _prevFetch === 'function') {
+    window.fetch = function(input, init){
+      try {
+        const url = (typeof input === 'string') ? input : (input && input.url ? input.url : '');
+        if (url && url.includes('grwptanungnqllvpqeag.supabase.co')) {
+          init = init ? Object.assign({}, init) : {};
+          const hdrs = new Headers(init.headers || (typeof input !== 'string' && input.headers ? input.headers : undefined));
+          if (!hdrs.has('x-app-source')) hdrs.set('x-app-source', 'MaxHRM');
+          init.headers = hdrs;
+        }
+      } catch(_){}
+      return _prevFetch.call(this, input, init);
+    };
+  }
+
+  function isAr(){ return (document.documentElement.lang || '').toLowerCase().startsWith('ar') || document.documentElement.dir === 'rtl'; }
+  function tr(en, ar){ return isAr() ? ar : en; }
+  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+  function toast(m, t){ if (window.MaxHRMCore && window.MaxHRMCore.toast) window.MaxHRMCore.toast(m, t); }
+
+  function getAuthHeaders(){
+    const cfg = window.MAXHRM_LIVE_CONFIG || {};
+    let tok = cfg.publishableKey || cfg.anonKey || '';
+    try {
+      const s = JSON.parse(localStorage.getItem('maxhrm_sb_session_v1') || 'null');
+      if (s && s.access_token) tok = s.access_token;
+    } catch(_){}
+    return {
+      url: String(cfg.supabaseUrl || 'https://grwptanungnqllvpqeag.supabase.co').replace(/\/+$/, ''),
+      headers: {
+        'apikey': cfg.publishableKey || cfg.anonKey || '',
+        'Authorization': 'Bearer ' + tok,
+        'Content-Type': 'application/json',
+        'x-app-source': 'MaxHRM'
+      }
+    };
+  }
+
+  async function loadSharedAudit(panel){
+    const listEl = panel.querySelector('.mx-sa-list');
+    if (!listEl) return;
+    listEl.innerHTML = `<div style="padding:12px;font-size:12.5px;opacity:.75">${tr('Loading shared audit log...','جارٍ تحميل سجل التعديلات المشترك...')}</div>`;
+    try {
+      const { url, headers } = getAuthHeaders();
+      const res = await fetch(`${url}/rest/v1/shared_audit_log?select=*&order=created_at.desc&limit=80`, { headers });
+      if (!res.ok) {
+        listEl.innerHTML = `<div style="padding:12px;font-size:12.5px;opacity:.8">${tr(
+          'Shared audit table is not enabled on Supabase yet. Run sql/maxhrm_shared_audit_rollback.sql when ready.',
+          'جدول السجل المشترك غير مفعّل بعد على Supabase. شغّل ملف sql/maxhrm_shared_audit_rollback.sql عندما تكون جاهزًا.'
+        )}</div>`;
+        return;
+      }
+      const rows = await res.json();
+      if (!Array.isArray(rows) || !rows.length) {
+        listEl.innerHTML = `<div style="padding:12px;font-size:12.5px;opacity:.75">${tr('No shared edits recorded yet.','لا توجد تعديلات مسجلة بعد.')}</div>`;
+        return;
+      }
+      listEl.innerHTML = rows.map(r => {
+        const appCls = r.source_app === 'MaxHRM' ? 'app-max' : 'app-hr';
+        const canUndo = !r.rolled_back_at && r.action !== 'ROLLBACK';
+        const dt = String(r.created_at || '').replace('T',' ').slice(0,19);
+        const diffObj = { before: r.before_data, after: r.after_data };
+        return `
+          <div class="mx-sa-row">
+            <div class="mx-sa-top">
+              <div class="mx-sa-badges">
+                <span class="mx-sa-b ${appCls}">${esc(r.source_app)}</span>
+                <span class="mx-sa-b act-${esc(r.action)}">${esc(r.action)}</span>
+                <b style="font-size:12.5px">${esc(r.actor_name || 'System')}</b>
+                <span class="mx-sa-meta">· ${esc(r.table_name)} #${esc(r.record_id)}</span>
+              </div>
+              <div style="display:flex;gap:6px;align-items:center">
+                <span class="mx-sa-meta">${esc(dt)}</span>
+                <button type="button" class="mx-io-btn" data-sa-diff="${r.id}">${tr('Details','التفاصيل')}</button>
+                ${canUndo
+                  ? `<button type="button" class="mx-sa-undo" data-sa-undo="${r.id}">↩ ${tr('Undo','تراجع')}</button>`
+                  : `<span class="mx-sa-meta">${r.rolled_back_at ? tr('Rolled back','تم التراجع') : ''}</span>`}
+              </div>
+            </div>
+            <pre class="mx-sa-diff" id="mxSaDiff-${r.id}">${esc(JSON.stringify(diffObj, null, 2))}</pre>
+          </div>`;
+      }).join('');
+
+      listEl.querySelectorAll('[data-sa-diff]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const d = document.getElementById('mxSaDiff-' + btn.dataset.saDiff);
+          if (d) d.classList.toggle('open');
+        });
+      });
+      listEl.querySelectorAll('[data-sa-undo]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const id = Number(btn.dataset.saUndo);
+          if (!confirm(tr(`Rollback audit entry #${id}? This restores the previous record in Supabase.`, `تأكيد التراجع عن التعديل #${id}؟ سيتم استعادة الحالة السابقة في قاعدة البيانات.`))) return;
+          btn.disabled = true;
+          try {
+            const { url, headers } = getAuthHeaders();
+            const rr = await fetch(`${url}/rest/v1/rpc/owner_rollback_audit`, {
+              method: 'POST', headers, body: JSON.stringify({ p_audit_id: id })
+            });
+            if (!rr.ok) {
+              const errTxt = await rr.text();
+              toast(tr('Rollback failed: ','فشل التراجع: ') + errTxt.slice(0,120), 'err', 5000);
+              btn.disabled = false;
+              return;
+            }
+            toast(tr('Rollback completed successfully.','تم التراجع عن التعديل بنجاح.'), 'ok');
+            loadSharedAudit(panel);
+          } catch(e){
+            toast(String(e), 'err');
+            btn.disabled = false;
+          }
+        });
+      });
+    } catch(_){
+      listEl.innerHTML = `<div style="padding:12px;font-size:12.5px;opacity:.8">${tr('Could not load shared audit log.','تعذر تحميل السجل المشترك.')}</div>`;
+    }
+  }
+
+  function injectPanel(){
+    const active = document.querySelector('.nav-item.active[data-go], nav [data-go].on, nav [data-go].active');
+    const screen = active ? active.getAttribute('data-go') : '';
+    const content = document.getElementById('content');
+    if (!content) return;
+    const old = content.querySelector('.mx-sa-panel');
+    if (screen !== 'audit') { if (old) old.remove(); return; }
+    const P = window.MaxHRMRBAC ? window.MaxHRMRBAC.getPermissions() : { owner:false };
+    if (!P.owner) { if (old) old.remove(); return; }
+    if (old) return;
+
+    const panel = document.createElement('div');
+    panel.className = 'mx-sa-panel';
+    panel.innerHTML = `
+      <div class="mx-sa-head">
+        <h4>⇄ ${tr('Shared Edit Log (HRMgr ↔ MaxHRM) · Owner Rollback','سجل التعديلات المشترك (HRMgr ↔ MaxHRM) · تراجع للمالك فقط')}</h4>
+        <button type="button" class="mx-io-btn" id="mxSaRefresh">↻ ${tr('Refresh','تحديث')}</button>
+      </div>
+      <div class="mx-sa-list"></div>`;
+    content.insertBefore(panel, content.firstChild);
+    panel.querySelector('#mxSaRefresh').addEventListener('click', () => loadSharedAudit(panel));
+    loadSharedAudit(panel);
+  }
+
+  setTimeout(injectPanel, 600);
+  setInterval(injectPanel, 1200);
+
+  window.MaxHRMSharedAudit = { refresh: () => { const p = document.querySelector('.mx-sa-panel'); if (p) loadSharedAudit(p); } };
+})();
+</script>
 </body>
 </html>
