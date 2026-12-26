@@ -5756,7 +5756,7 @@ html, body, #app, #mainCol, #content {
     </div>
     <div id="sideNav"></div>
     <div style="margin-top:auto;padding-top:12px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:6px">
-      <div id="mxBuildTag" style="text-align:center;font-size:10px;color:var(--muted);font-weight:700;letter-spacing:.4px;opacity:.75">MaxHRM v4.26 · Shared Audit</div>
+      <div id="mxBuildTag" style="text-align:center;font-size:10px;color:var(--muted);font-weight:700;letter-spacing:.4px;opacity:.75">MaxHRM v4.27 · Shared Audit</div>
       <button id="outBtn" class="btn full" type="button"></button>
     </div>
   </aside>
@@ -7567,7 +7567,7 @@ html, body, #app, #mainCol, #content {
     /* ---------------- AUDIT LOG (Merged from MaxHRM) ---------------- */
     else if(curScreen==='audit'){
       let logs = [];
-      try{ logs = JSON.parse(localStorage.getItem('madar_audit_log_v1')||'[]'); }catch(_){}
+      try{ logs = JSON.parse(localStorage.getItem('madar_audit_log_v1')||'[]'); logs.sort((a,b)=>String(b.ts||'').localeCompare(String(a.ts||''))); }catch(_){}
       if(!logs.length){
         logs = [{
           ts: new Date().toISOString(),
@@ -8997,7 +8997,7 @@ html, body, #app, #mainCol, #content {
     // 5. Activity Log -> sync straight into the Audit Log screen!
     if(Array.isArray(db.activity_log) && db.activity_log.length){
       try {
-        localStorage.setItem('madar_audit_log_v1', JSON.stringify(db.activity_log.slice(0, 300).map(l => ({
+        localStorage.setItem('madar_audit_log_v1', JSON.stringify([...db.activity_log].sort((a,b)=>String(b.created_at||b.ts||'').localeCompare(String(a.created_at||a.ts||''))).slice(0, 300).map(l => ({
           ts: l.created_at || l.ts || new Date().toISOString(),
           actor: l.actor || l.user_email || l.by_user || 'System',
           action: l.action || l.event || 'EVENT',
@@ -13651,7 +13651,7 @@ body.mx-gonly #addEmpDemo { display:none !important; }
   if (window.__MAXHRM_UPDATER_V414__) return;
   window.__MAXHRM_UPDATER_V414__ = true;
 
-  const CURRENT_VERSION = '4.26';
+  const CURRENT_VERSION = '4.27';
   let waitingSW = null;
   let detectedVersion = '';
   let dismissedVer = '';
@@ -14325,7 +14325,7 @@ body.mx-gonly #addEmpDemo { display:none !important; }
       if (s && s.access_token) tok = s.access_token;
     } catch(_){}
     return {
-      url: String(cfg.supabaseUrl || 'https://grwptanungnqllvpqeag.supabase.co').replace(/\/+$/, ''),
+      url: String(cfg.url || cfg.supabaseUrl || 'https://grwptanungnqllvpqeag.supabase.co').replace(/\/+$/, ''),
       headers: {
         'apikey': cfg.publishableKey || cfg.anonKey || '',
         'Authorization': 'Bearer ' + tok,
@@ -14343,9 +14343,11 @@ body.mx-gonly #addEmpDemo { display:none !important; }
       const { url, headers } = getAuthHeaders();
       const res = await fetch(`${url}/rest/v1/shared_audit_log?select=*&order=created_at.desc&limit=80`, { headers });
       if (!res.ok) {
-        listEl.innerHTML = `<div style="padding:12px;font-size:12.5px;opacity:.8">${tr(
-          'Shared audit table is not enabled on Supabase yet. Run sql/maxhrm_shared_audit_rollback.sql when ready.',
-          'جدول السجل المشترك غير مفعّل بعد على Supabase. شغّل ملف sql/maxhrm_shared_audit_rollback.sql عندما تكون جاهزًا.'
+        let errTxt = '';
+        try { const ej = await res.json(); errTxt = ej.message || ej.hint || ej.details || ej.error || ''; } catch(_) { try { errTxt = await res.text(); } catch(__){} }
+        listEl.innerHTML = `<div style="padding:12px;font-size:12.5px;opacity:.85">${tr(
+          `Could not read shared_audit_log (HTTP ${res.status}): ${esc(String(errTxt).slice(0,220))}`,
+          `تعذر قراءة سجل shared_audit_log (HTTP ${res.status}): ${esc(String(errTxt).slice(0,220))}`
         )}</div>`;
         return;
       }
