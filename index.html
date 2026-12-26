@@ -5756,7 +5756,7 @@ html, body, #app, #mainCol, #content {
     </div>
     <div id="sideNav"></div>
     <div style="margin-top:auto;padding-top:12px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:6px">
-      <div id="mxBuildTag" style="text-align:center;font-size:10px;color:var(--muted);font-weight:700;letter-spacing:.4px;opacity:.75">MaxHRM v4.31 · HRMgr Native Edit</div>
+      <div id="mxBuildTag" style="text-align:center;font-size:10px;color:var(--muted);font-weight:700;letter-spacing:.4px;opacity:.75">MaxHRM v4.33 · Photos, Beds & EmpNo</div>
       <button id="outBtn" class="btn full" type="button"></button>
     </div>
   </aside>
@@ -6351,7 +6351,7 @@ html, body, #app, #mainCol, #content {
           const e=findEmpByNo(g.emp_no);
           return {
             key:'gp-'+(g.gp_no||g.emp_no), sev:daysLeft(g.gp_expiry)<=7?'bad':'warn', emp:e?.id,
-            title:t('Gate Pass','تصريح بوابة')+' '+g.gp_no+(e?' — '+empName(e):''),
+            title:t('Gate Pass','تصريح بوابة')+' '+g.gp_no+(e?' — '+empName(e)+' (#'+(e.no||g.emp_no||'')+')':(g.emp_no?' — #'+g.emp_no:'')),
             sub:(daysLeft(g.gp_expiry)<0?t('Expired','منتهي'):t('Expires in '+daysLeft(g.gp_expiry)+'d','ينتهي خلال '+daysLeft(g.gp_expiry)+' يوم'))+' • '+g.gp_expiry,
             ph:e?waPhone(e.phone):'',
             msg:t(`Reminder: Gate pass ${g.gp_no} expires on ${g.gp_expiry}.`,`تذكير: تصريح الدخول ${g.gp_no} ينتهي بتاريخ ${g.gp_expiry}.`)
@@ -6609,19 +6609,19 @@ html, body, #app, #mainCol, #content {
                 ${Object.entries(f.rooms).map(([room,rBeds])=>`
                   <div class="room-box">
                     <div class="room-hd">
-                      <span>🚪 ${t('Room','غرفة')} ${esc(room)}</span>
+                      <span>🚪 ${t('Room','غرفة')} ${esc(String(room||'').replace(/^(room|غرفة)\s*/i,''))}</span>
                       <span class="badge b-neu num">${rBeds.filter(x=>x.emp_no).length}/${rBeds.length}</span>
                     </div>
                     <div class="bed-slots">
                       ${rBeds.map(b=>{
                         if(b.emp_no){
                           const emp=findEmpByNo(b.emp_no);
-                          return `<div class="bed-slot occ" ${emp?`data-emp="${emp.id}"`:''}>
+                          return `<div class="bed-slot occ" data-bed-id="${esc(b.id)}" data-emp-no="${esc(b.emp_no||'')}" ${emp?`data-emp="${emp.id}"`:''}>
                             <div class="bed-mini-av" style="background:${avatarGrad(b.emp_no)}">${emp?.photo?`<img src="${safeImgUrl(emp.photo)}" alt="">`:esc(emp?initials(emp):b.emp_no.slice(-2))}</div>
                             <div class="bed-slot-info"><b>${esc(emp?empName(emp):('#'+b.emp_no))}</b><small class="num">#${esc(b.emp_no)}</small></div>
                           </div>`;
                         }
-                        return `<div class="bed-slot free"><span style="font-size:17px">🛏️</span><div class="bed-slot-info"><b>${t('Vacant','شاغر')}</b><small>${t('Ready to assign','جاهز للتسكين')}</small></div></div>`;
+                        return `<div class="bed-slot free" data-bed-id="${esc(b.id)}" style="cursor:pointer"><span style="font-size:17px">🛏️</span><div class="bed-slot-info"><b>${t('Vacant','شاغر')}</b><small>${t('Ready to assign','جاهز للتسكين')}</small></div></div>`;
                       }).join('')}
                     </div>
                   </div>`).join('')}
@@ -7148,7 +7148,7 @@ html, body, #app, #mainCol, #content {
           const rm=roleLabels[p.role]||{ar:p.role||'User',en:p.role||'User',cls:'b-neu'};
           const nm=lang==='ar'?(p.name_ar||p.name_en||p.email):(p.name_en||p.name_ar||p.email);
           const pr=p.perms||{view:true};
-          return `<div class="perm-card">
+          return `<div class="perm-card" data-emp-no="${esc(p.emp_no||'')}">
             <div style="display:flex;align-items:center;gap:11px">
               <div class="bed-mini-av" style="width:46px;height:46px;border-radius:14px;background:${avatarGrad(p.id)}">${esc(initials({en:p.name_en||p.email}))}</div>
               <div style="min-width:0;flex:1">
@@ -13656,7 +13656,7 @@ body.mx-gonly #addEmpDemo { display:none !important; }
   if (window.__MAXHRM_UPDATER_V414__) return;
   window.__MAXHRM_UPDATER_V414__ = true;
 
-  const CURRENT_VERSION = '4.31';
+  const CURRENT_VERSION = '4.33';
   let waitingSW = null;
   let detectedVersion = '';
   let dismissedVer = '';
@@ -15138,6 +15138,382 @@ body.mx-gonly #addEmpDemo { display:none !important; }
   setTimeout(injectBar, 700);
   setInterval(injectBar, 1200);
   window.MaxHRMNativeEdit = { handlers: Object.keys(HANDLERS), open:(s)=> HANDLERS[s]?.open() };
+})();
+</script>
+
+<style id="maxhrmV432CSS">
+/* Fix overlapping pills & cramped housing bed slots */
+.bed-slots{
+  grid-template-columns:repeat(auto-fill,minmax(205px,1fr)) !important;
+  gap:10px !important;
+}
+.bed-slot{
+  min-width:0 !important;align-items:center !important;gap:10px !important;
+  padding:10px 11px !important;position:relative !important;cursor:pointer !important;
+}
+.bed-slot .bed-mini-av{
+  width:40px !important;height:40px !important;flex:0 0 40px !important;
+  border-radius:11px !important;overflow:hidden !important;
+}
+.bed-slot .bed-mini-av img{width:100%;height:100%;object-fit:cover;display:block}
+.bed-slot-info{
+  min-width:0 !important;flex:1 !important;display:flex !important;
+  flex-direction:column !important;align-items:flex-start !important;gap:2px !important;
+}
+.bed-slot-info b{
+  display:block !important;width:100% !important;font-size:12.5px !important;
+  white-space:nowrap !important;overflow:hidden !important;text-overflow:ellipsis !important;
+}
+.bed-slot-info small{
+  display:block !important;font-size:11px !important;line-height:1.25 !important;
+}
+.bed-slot-info .mx47-pill{
+  margin:2px 0 0 !important;margin-inline-start:0 !important;
+  position:static !important;font-size:10px !important;padding:1px 7px !important;
+}
+.bed-slot:hover{
+  transform:translateY(-2px);border-color:rgba(14,165,233,.6) !important;
+  box-shadow:0 6px 16px rgba(14,165,233,.14);
+}
+.mx-ba-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.mx-ba-tab{
+  padding:6px 11px;border-radius:9px;border:1px solid var(--line,#cbd5e1);
+  background:var(--bg,#f8fafc);color:inherit;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;
+}
+.mx-ba-tab.on{background:#0284c7;color:#fff;border-color:#0284c7}
+.mx-ba-danger{
+  background:#dc2626 !important;color:#fff !important;border-color:#dc2626 !important;
+}
+</style>
+<script id="maxhrmV432JS">
+(function(){
+  'use strict';
+  if (window.__MAXHRM_V432__) return;
+  window.__MAXHRM_V432__ = true;
+
+  const isAr = () => document.documentElement.lang === 'ar' || document.documentElement.dir === 'rtl';
+  const tr = (en, ar) => isAr() ? ar : en;
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+  const toast = (msg, kind) => {
+    if (window.MaxHRMCore && typeof window.MaxHRMCore.toast === 'function') window.MaxHRMCore.toast(msg, kind || 'info');
+    else alert(msg);
+  };
+  const db = () => window.__MAXHRM_LIVE_DB__ || {};
+
+  // ---------- 1) GLOBAL AUTO-PHOTO HYDRATOR ----------
+  // Replaces initials avatar with real employee photo wherever #emp_no / data-emp / data-emp-no is present
+  function getPhotoMaps(){
+    const byId = {}, byNo = {};
+    const list = (Array.isArray(db().employees) ? db().employees : []);
+    for (const e of list) {
+      const url = e.photo || e.photo_url || e.avatar || e.avatar_url || e.img || e.image_url || '';
+      if (!url || typeof url !== 'string' || !/^https?:|^data:image\/|^\//.test(url)) continue;
+      if (e.id != null) byId[String(e.id)] = url;
+      const no = String(e.no || e.emp_no || '').trim();
+      if (no) byNo[no] = url;
+    }
+    return { byId, byNo };
+  }
+
+  function hydrateAllPhotos(){
+    const { byId, byNo } = getPhotoMaps();
+    if (!Object.keys(byId).length && !Object.keys(byNo).length) return;
+    document.querySelectorAll('.bed-mini-av, .emp-av, .avatar').forEach(av => {
+      if (av.querySelector('img')) return;
+      if (av.getAttribute('data-photo-tried') === '1') return;
+      const host = av.closest('[data-emp], [data-emp-no], .bed-slot, .perm-card, .driver-chip, .card, tr');
+      if (!host) return;
+      let url = '';
+      const did = host.getAttribute('data-emp') || av.getAttribute('data-emp');
+      const dno = host.getAttribute('data-emp-no') || av.getAttribute('data-emp-no');
+      if (did && byId[String(did)]) url = byId[String(did)];
+      else if (dno && byNo[String(dno).trim()]) url = byNo[String(dno).trim()];
+      else {
+        const m = (host.textContent || '').match(/#(\d{2,6})\b/);
+        if (m && byNo[m[1]]) url = byNo[m[1]];
+      }
+      if (!url) return;
+      av.setAttribute('data-photo-tried', '1');
+      const fallback = av.textContent;
+      const img = document.createElement('img');
+      img.src = url;
+      img.alt = '';
+      img.loading = 'lazy';
+      img.style.cssText = 'width:100%;height:100%;object-fit:cover;display:block;';
+      img.onerror = () => { av.textContent = fallback; };
+      av.textContent = '';
+      av.appendChild(img);
+    });
+  }
+
+  let _phTimer = null;
+  const schedulePhotos = () => { clearTimeout(_phTimer); _phTimer = setTimeout(hydrateAllPhotos, 140); };
+  setTimeout(hydrateAllPhotos, 500);
+  setInterval(hydrateAllPhotos, 1800);
+  if (typeof MutationObserver !== 'undefined') {
+    const mo = new MutationObserver(schedulePhotos);
+    const root = document.getElementById('content') || document.body;
+    mo.observe(root, { childList: true, subtree: true });
+  }
+
+  // ---------- 2) AUTH & SUPABASE HELPERS FOR BED ACTIONS ----------
+  function getAuth(prefer){
+    const cfg = window.MAXHRM_LIVE_CONFIG || window.BEYOND_LIVE_CONFIG || {};
+    const url = String(cfg.url || cfg.supabaseUrl || 'https://grwptanungnqllvpqeag.supabase.co').replace(/\/+$/, '');
+    const apikey = cfg.publishableKey || cfg.anonKey || '';
+    let tok = apikey, user = null;
+    try {
+      const s = JSON.parse(localStorage.getItem('maxhrm_sb_session_v1') || 'null');
+      if (s && s.access_token) tok = s.access_token;
+      if (s && s.user) user = s.user;
+    } catch(_){}
+    const headers = {
+      'apikey': apikey,
+      'Authorization': 'Bearer ' + tok,
+      'Content-Type': 'application/json',
+      'x-app-source': 'MaxHRM'
+    };
+    if (prefer) headers['Prefer'] = prefer;
+    return { url, headers, user };
+  }
+
+  async function sbReq(method, path, body){
+    const { url, headers } = getAuth('return=representation');
+    const opts = { method, headers };
+    if (body !== undefined) opts.body = JSON.stringify(body);
+    const res = await fetch(`${url}/rest/v1/${path}`, opts);
+    const txt = await res.text();
+    let data = null;
+    try { data = txt ? JSON.parse(txt) : null; } catch(_){ data = txt; }
+    if (!res.ok) {
+      const msg = (data && (data.message || data.hint || data.details || data.error)) || (`HTTP ${res.status}`);
+      throw new Error(msg);
+    }
+    return data;
+  }
+
+  async function logAct(action, entity, label, details){
+    try {
+      const { url, headers, user } = getAuth();
+      const P = window.MaxHRMRBAC ? window.MaxHRMRBAC.getPermissions() : {};
+      const actorName = (P.profile && (P.profile.display_name || P.profile.email)) || (user && user.email) || 'MaxHRM User';
+      await fetch(`${url}/rest/v1/activity_log`, {
+        method: 'POST', headers,
+        body: JSON.stringify({
+          actor: `${actorName} [MaxHRM]`,
+          action: String(action || 'edit'),
+          entity: String(entity || 'housing'),
+          label: String(label || '').slice(0, 300),
+          details: String(details || '').slice(0, 500)
+        })
+      });
+    } catch(_){}
+  }
+
+  async function refreshAll(){
+    if (typeof window.__MAXHRM_RELOAD_ALL__ === 'function') {
+      try { await window.__MAXHRM_RELOAD_ALL__(); } catch(_){}
+    }
+    if (window.MaxHRMSharedAudit && typeof window.MaxHRMSharedAudit.refresh === 'function') {
+      try { window.MaxHRMSharedAudit.refresh(); } catch(_){}
+    }
+    setTimeout(hydrateAllPhotos, 300);
+  }
+
+  function bedLabel(b){
+    return [b.building, b.flat ? ('Apt ' + b.flat) : '', b.room ? String(b.room) : '', b.bed ? ('Bed ' + b.bed) : ''].filter(Boolean).join(' · ') || ('ID ' + b.id);
+  }
+
+  // ---------- 3) PER-BED INTERACTIVE ACTION MODAL ----------
+  function openBedModal(bedId){
+    const beds = Array.isArray(db().housing_beds) ? db().housing_beds : [];
+    const emps = Array.isArray(db().employees) ? db().employees : [];
+    const bed = beds.find(x => String(x.id) === String(bedId));
+    if (!bed) { toast(tr('Bed record not found.','تعذر العثور على السرير.'), 'warn'); return; }
+
+    const P = window.MaxHRMRBAC ? window.MaxHRMRBAC.getPermissions() : { owner:false };
+    const canEdit = !!(P.owner || P.accom);
+    if (!canEdit) {
+      toast(tr('You do not have permission to edit housing beds.','ليس لديك صلاحية تعديل التسكين.'), 'warn');
+      return;
+    }
+
+    const occEmpNo = String(bed.emp_no || (bed.emp_id && (emps.find(e=>String(e.id)===String(bed.emp_id))||{}).no) || '').trim();
+    const occEmp = occEmpNo ? emps.find(e => String(e.no || e.emp_no || '').trim() === occEmpNo) : null;
+    const isOccupied = !!(occEmpNo || bed.emp_id);
+    const vacantBeds = beds.filter(b => String(b.id) !== String(bed.id) && !b.emp_no && !b.emp_id);
+    const sortedEmps = [...emps].sort((a,b)=>String(a.no||'').localeCompare(String(b.no||''),undefined,{numeric:true}));
+
+    let ov = document.getElementById('mxBaOverlay');
+    if (!ov) {
+      ov = document.createElement('div');
+      ov.id = 'mxBaOverlay';
+      ov.className = 'mx-ne-ov';
+      ov.innerHTML = `<div class="mx-ne-card">
+        <div class="mx-ne-hd"><h3 id="mxBaTitle"></h3><button type="button" class="mx-io-btn" id="mxBaClose">✕</button></div>
+        <div class="mx-ne-body" id="mxBaBody"></div>
+        <div class="mx-ne-ft" id="mxBaFoot"></div>
+      </div>`;
+      ov.addEventListener('click', e => { if (e.target === ov) ov.classList.remove('open'); });
+      document.body.appendChild(ov);
+      ov.querySelector('#mxBaClose').addEventListener('click', () => ov.classList.remove('open'));
+    }
+
+    ov.querySelector('#mxBaTitle').innerHTML = `🛏️ ${esc(bedLabel(bed))} <span class="mx-ne-tag">${isOccupied ? tr('Occupied','مشغول') : tr('Vacant','شاغر')}</span>`;
+    const body = ov.querySelector('#mxBaBody');
+    const foot = ov.querySelector('#mxBaFoot');
+
+    const tabs = isOccupied
+      ? [
+          ['edit', tr('Edit / Relocate Bed','تعديل / نقل السرير')],
+          ['move', tr('Move Employee','نقل الموظف لسرير آخر')],
+          ['vacate', tr('Vacate Bed','إخلاء السرير')],
+          ['delete', tr('Delete Bed','حذف السرير')]
+        ]
+      : [
+          ['assign', tr('Assign Employee','تسكين موظف')],
+          ['edit', tr('Edit / Relocate Bed','تعديل / نقل السرير')],
+          ['delete', tr('Delete Bed','حذف السرير')]
+        ];
+
+    let activeTab = tabs[0][0];
+
+    function renderTab(){
+      const tabBar = `<div class="mx-ba-tabs">${tabs.map(([k,lbl]) =>
+        `<button type="button" class="mx-ba-tab${activeTab===k?' on':''}${k==='delete'?'':''}" data-t="${k}">${esc(lbl)}</button>`).join('')}</div>`;
+      let content = '';
+      let actionHtml = '';
+
+      if (activeTab === 'assign') {
+        content = `
+          <div class="mx-ne-fld">
+            <label>${tr('Choose Employee to Assign','اختر الموظف للتسكين')}</label>
+            <select id="ba_emp">
+              <option value="">${tr('— Select Employee —','— اختر موظفاً —')}</option>
+              ${sortedEmps.map(e=>`<option value="${esc(e.no||e.emp_no||'')}" data-id="${esc(e.id||'')}">${esc((e.no||'')+' — '+(e.en||e.ar||''))}</option>`).join('')}
+            </select>
+          </div>`;
+        actionHtml = `<button type="button" class="mx-ne-save" id="ba_go">➕ ${tr('Assign to Bed','تسكين بالسرير')}</button>`;
+      } else if (activeTab === 'edit') {
+        content = `
+          <div class="mx-ne-row">
+            <div class="mx-ne-fld"><label>${tr('Building','المبنى')}</label><input id="ba_bldg" value="${esc(bed.building||'')}"></div>
+            <div class="mx-ne-fld"><label>${tr('Floor','الدور')}</label><input id="ba_floor" value="${esc(bed.floor||'')}"></div>
+            <div class="mx-ne-fld"><label>${tr('Apartment / Flat','الشقة')}</label><input id="ba_flat" value="${esc(bed.flat||'')}"></div>
+          </div>
+          <div class="mx-ne-row">
+            <div class="mx-ne-fld"><label>${tr('Room','الغرفة')}</label><input id="ba_room" value="${esc(bed.room||'')}"></div>
+            <div class="mx-ne-fld"><label>${tr('Bed Label','رقم/اسم السرير')}</label><input id="ba_bed" value="${esc(bed.bed||'')}"></div>
+            <div class="mx-ne-fld"><label>${tr('Status','الحالة')}</label>
+              <select id="ba_st">
+                <option value="Occupied"${(bed.status||'')==='Occupied'?' selected':''}>Occupied</option>
+                <option value="Vacant"${(bed.status||'')==='Vacant'?' selected':''}>Vacant</option>
+                <option value="Maintenance"${(bed.status||'')==='Maintenance'?' selected':''}>Maintenance</option>
+              </select>
+            </div>
+          </div>`;
+        actionHtml = `<button type="button" class="mx-ne-save" id="ba_go">💾 ${tr('Save Changes','حفظ التعديل')}</button>`;
+      } else if (activeTab === 'move') {
+        content = `
+          <div class="mx-ne-info">${tr('Moving','نقل الموظف')}: <b>${esc(occEmp?(occEmp.en||occEmp.ar||''):('#'+occEmpNo))}</b> (#${esc(occEmpNo)})</div>
+          <div class="mx-ne-fld">
+            <label>${tr('Target Vacant Bed','السرير الشاغر المستهدف')}</label>
+            <select id="ba_target">
+              <option value="">${tr('— Pick vacant bed —','— اختر سريراً شاغراً —')}</option>
+              ${vacantBeds.map(vb=>`<option value="${esc(vb.id)}">${esc(bedLabel(vb))}</option>`).join('')}
+            </select>
+          </div>`;
+        actionHtml = `<button type="button" class="mx-ne-save" id="ba_go">🔄 ${tr('Move Employee','تأكيد النقل')}</button>`;
+      } else if (activeTab === 'vacate') {
+        content = `<div class="mx-ne-info">${tr('This will remove the employee from this bed and mark it Vacant.','سيتم إخلاء الموظف من هذا السرير وجعله شاغراً.')}</div>`;
+        actionHtml = `<button type="button" class="mx-ne-save mx-ba-danger" id="ba_go">🚪 ${tr('Vacate Bed','تأكيد الإخلاء')}</button>`;
+      } else if (activeTab === 'delete') {
+        content = `<div class="mx-ne-info" style="border-color:rgba(220,38,38,.4);background:rgba(220,38,38,.08)">${tr('Permanently delete this bed from housing_beds? (Owner can undo from Shared Edit Log.)','حذف هذا السرير نهائياً من السكن؟ (يمكن للمالك التراجع من سجل التعديلات المشترك.)')}</div>`;
+        actionHtml = `<button type="button" class="mx-ne-save mx-ba-danger" id="ba_go">🗑️ ${tr('Delete Bed','تأكيد الحذف')}</button>`;
+      }
+
+      body.innerHTML = tabBar + content;
+      foot.innerHTML = `<span style="font-size:11.5px;opacity:.7">${tr('Logged to activity_log & Shared Audit Log (MaxHRM).','يُسجّل في activity_log والسجل المشترك (MaxHRM).')}</span>${actionHtml}`;
+
+      body.querySelectorAll('.mx-ba-tab').forEach(b => b.onclick = () => { activeTab = b.getAttribute('data-t'); renderTab(); });
+      const go = foot.querySelector('#ba_go');
+      go.onclick = async () => {
+        go.disabled = true;
+        try {
+          if (activeTab === 'assign') {
+            const sel = body.querySelector('#ba_emp');
+            const no = sel.value;
+            if (!no) { toast(tr('Select an employee.','اختر موظفاً أولاً.'), 'warn'); go.disabled = false; return; }
+            const eid = sel.options[sel.selectedIndex]?.getAttribute('data-id') || null;
+            const patch = {};
+            if ('emp_no' in bed) patch.emp_no = no;
+            if ('emp_id' in bed) patch.emp_id = eid;
+            if (!('emp_no' in bed) && !('emp_id' in bed)) patch.emp_no = no;
+            if ('status' in bed) patch.status = 'Occupied';
+            await sbReq('PATCH', `housing_beds?id=eq.${encodeURIComponent(bed.id)}`, patch);
+            await logAct('edit', 'housing', bedLabel(bed), `Assigned #${no}`);
+            toast(tr('Employee assigned!','تم تسكين الموظف بنجاح!'), 'ok');
+          } else if (activeTab === 'edit') {
+            const patch = {};
+            const map = [['building','#ba_bldg'],['floor','#ba_floor'],['flat','#ba_flat'],['room','#ba_room'],['bed','#ba_bed'],['status','#ba_st']];
+            for (const [k, s] of map) {
+              if (k in bed) patch[k] = body.querySelector(s).value.trim() || null;
+            }
+            await sbReq('PATCH', `housing_beds?id=eq.${encodeURIComponent(bed.id)}`, patch);
+            await logAct('edit', 'housing', bedLabel(bed), `Updated bed location/status`);
+            toast(tr('Bed updated!','تم تحديث بيانات السرير!'), 'ok');
+          } else if (activeTab === 'move') {
+            const targetId = body.querySelector('#ba_target').value;
+            if (!targetId) { toast(tr('Select target vacant bed.','اختر السرير الشاغر المستهدف.'), 'warn'); go.disabled = false; return; }
+            const target = beds.find(x => String(x.id) === String(targetId));
+            const assignPatch = {};
+            const clearPatch = {};
+            if ('emp_no' in bed) { assignPatch.emp_no = occEmpNo || null; clearPatch.emp_no = null; }
+            if ('emp_id' in bed) { assignPatch.emp_id = bed.emp_id || (occEmp?occEmp.id:null); clearPatch.emp_id = null; }
+            if ('status' in bed) { assignPatch.status = 'Occupied'; clearPatch.status = 'Vacant'; }
+            await sbReq('PATCH', `housing_beds?id=eq.${encodeURIComponent(targetId)}`, assignPatch);
+            await sbReq('PATCH', `housing_beds?id=eq.${encodeURIComponent(bed.id)}`, clearPatch);
+            await logAct('edit', 'housing', `#${occEmpNo}`, `Moved from ${bedLabel(bed)} → ${bedLabel(target||{})}`);
+            toast(tr('Employee moved!','تم نقل الموظف للسرير الجديد!'), 'ok');
+          } else if (activeTab === 'vacate') {
+            const clearPatch = {};
+            if ('emp_no' in bed) clearPatch.emp_no = null;
+            if ('emp_id' in bed) clearPatch.emp_id = null;
+            if ('status' in bed) clearPatch.status = 'Vacant';
+            await sbReq('PATCH', `housing_beds?id=eq.${encodeURIComponent(bed.id)}`, clearPatch);
+            await logAct('edit', 'housing', bedLabel(bed), `Vacated (removed #${occEmpNo})`);
+            toast(tr('Bed vacated!','تم إخلاء السرير!'), 'ok');
+          } else if (activeTab === 'delete') {
+            if (!confirm(tr('Confirm delete this bed permanently?','تأكيد حذف هذا السرير نهائياً؟'))) { go.disabled = false; return; }
+            await sbReq('DELETE', `housing_beds?id=eq.${encodeURIComponent(bed.id)}`);
+            await logAct('delete', 'housing', bedLabel(bed), `Deleted bed ID ${bed.id}`);
+            toast(tr('Bed deleted!','تم حذف السرير!'), 'ok');
+          }
+          ov.classList.remove('open');
+          await refreshAll();
+        } catch(e){
+          toast(tr('Action failed: ','فشلت العملية: ') + e.message, 'err');
+          go.disabled = false;
+        }
+      };
+    }
+
+    renderTab();
+    ov.classList.add('open');
+  }
+
+  // Capture clicks on ANY .bed-slot card so it opens the complete Bed Action Modal
+  document.addEventListener('click', function(e){
+    const slot = e.target.closest('.bed-slot[data-bed-id]');
+    if (!slot) return;
+    const bedId = slot.getAttribute('data-bed-id');
+    if (!bedId) return;
+    e.preventDefault();
+    e.stopPropagation();
+    openBedModal(bedId);
+  }, true);
+
+  window.MaxHRMBedActions = { open: openBedModal, hydratePhotos: hydrateAllPhotos };
 })();
 </script>
 </body>
