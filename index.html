@@ -5793,7 +5793,7 @@ html, body, #app, #mainCol, #content {
     </div>
     <div id="sideNav"></div>
     <div style="margin-top:auto;padding-top:12px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:6px">
-      <div id="mxBuildTag" style="text-align:center;font-size:10px;color:var(--muted);font-weight:700;letter-spacing:.4px;opacity:.75">MaxHRM v4.10 · Core</div>
+      <div id="mxBuildTag" style="text-align:center;font-size:10px;color:var(--muted);font-weight:700;letter-spacing:.4px;opacity:.75">MaxHRM v4.12 · HRMgr RBAC</div>
       <button id="outBtn" class="btn full" type="button"></button>
     </div>
   </aside>
@@ -6586,7 +6586,7 @@ html, body, #app, #mainCol, #content {
               <option value="all">${t('All Projects / Depts','كل المشاريع / الأقسام')}</option>
               ${_allDepts.map(d=>`<option value="${esc(d)}"${_selDept===d?' selected':''}>${esc(d)}</option>`).join('')}
             </select>
-            ${[['all',t('All','الكل')],['Active',t('Active','نشط')],['On leave',t('On leave','في إجازة')]].map(([v,l])=>`<button class="chip${chipFilter===v?' on':''}" data-ch="${v}">${l}</button>`).join('')}
+            ${[['all',t('All','الكل')],['Active',t('Active','نشط')],['On leave',t('On leave','في إجازة')],['Inactive',t('Inactive / Exit','غير نشط / منتهي')]].map(([v,l])=>`<button class="chip${chipFilter===v?' on':''}" data-ch="${v}">${l}</button>`).join('')}
           </div>
           <button class="btn pri" type="button" id="addEmpDemo">+ ${t('Add Employee','إضافة موظف')}</button>
         </div>
@@ -6893,10 +6893,28 @@ html, body, #app, #mainCol, #content {
         <div class="kpis view-in">
           <div class="kpi"><div><b class="num">${E.length}</b><small>${t('Employees','موظفون')}</small></div><div class="kpi-ico">👥</div></div>
           <div class="kpi acc"><div><b class="num">${tot.toLocaleString()} KWD</b><small>${t('Total Monthly Basic','إجمالي الأساسي الشهري')}</small></div><div class="kpi-ico">💰</div></div>
-          <div class="kpi gold"><div><b class="num">${E.length?(tot/E.length).toFixed(0):0} KWD</b><small>${t('Average Basic','متوسط الراتب الأساسي')}</small></div><div class="kpi-ico">📊</div></div>
+          <div class="kpi gold"><div><b class="num" id="mxPayAvg">${(()=>{const paid=E.filter(x=>Number(x.basic||0)>0);return paid.length?(paid.reduce((s,x)=>s+Number(x.basic||0),0)/paid.length).toFixed(0):0})()} KWD</b><small>${t('Average Basic (paid > 0)','متوسط الأساسي (رواتب > 0)')}</small></div><div class="kpi-ico">📊</div></div>
         </div>
-        <div class="fbar view-in">
-          <div class="fbar-left"><b>${t('Payroll Breakdown','تفاصيل الرواتب')}</b></div>
+        <div class="fbar view-in" style="flex-wrap:wrap;gap:8px">
+          <div class="fbar-left" style="flex-wrap:wrap;gap:8px;align-items:center">
+            <b>${t('Payroll Breakdown','تفاصيل الرواتب')}</b>
+            <input id="mxPayQ" class="in" type="search" style="min-width:190px;max-width:250px;padding:6px 10px" placeholder="${t('Search name or #...','ابحث بالاسم أو الرقم...')}">
+            <select id="mxPayDept" class="in sel" style="max-width:180px;padding:6px 10px"><option value="all">${t('All Projects','كل المشاريع')}</option></select>
+            <select id="mxPaySt" class="in sel" style="max-width:170px;padding:6px 10px">
+              <option value="all">${t('All Statuses','كل الحالات')}</option>
+              <option value="Active">${t('Active','نشط')}</option>
+              <option value="On leave">${t('On leave','في إجازة')}</option>
+              <option value="Inactive">${t('Inactive / Exit','غير نشط / منتهي')}</option>
+              <option value="zero">${t('Zero Salary (0.000)','راتب صفري (0.000)')}</option>
+              <option value="paid">${t('Paid (> 0)','لديهم راتب (> 0)')}</option>
+            </select>
+            <select id="mxPaySort" class="in sel" style="max-width:155px;padding:6px 10px">
+              <option value="default">${t('Default Order','الترتيب الافتراضي')}</option>
+              <option value="hi">${t('Highest Salary','الأعلى راتبًا')}</option>
+              <option value="lo">${t('Lowest Salary','الأقل راتبًا')}</option>
+              <option value="az">${t('Name A–Z','الاسم أ–ي')}</option>
+            </select>
+          </div>
           <div style="display:flex;gap:6px">
             <button class="chip${!isTbl?' on':''}" data-vm="payroll:cards">🗂️ ${t('Cards','كروت')}</button>
             <button class="chip${isTbl?' on':''}" data-vm="payroll:table">📋 ${t('Table','جدول')}</button>
@@ -7014,8 +7032,9 @@ html, body, #app, #mainCol, #content {
         </div>
         <div class="att-grid view-in">${list.map(a=>{
           const e=findEmpByNo(a.emp_no), am=attMap[a.status]||{ar:a.status,en:a.status,cls:'b-neu',ccls:''};
-          const barW = a.status==='Present'?'92%':a.status==='Late'?'74%':'0%';
-          const barS = a.status==='Late'?'18%':'0%';
+          const hasTimes = !!(a.in && a.in !== '—' && a.in !== '-') || !!(a.out && a.out !== '—' && a.out !== '-');
+          const barW = hasTimes ? (a.status==='Present'?'92%':a.status==='Late'?'74%':'0%') : '0%';
+          const barS = hasTimes && a.status==='Late'?'18%':'0%';
           return `<div class="att-card ${am.ccls}" ${e?`data-emp="${e.id}"`:''}>
             <div style="display:flex;align-items:center;gap:10px">
               <div class="bed-mini-av" style="width:42px;height:42px;border-radius:13px;background:${avatarGrad(a.emp_no)}">${e?.photo?`<img src="${safeImgUrl(e.photo)}" alt="">`:esc(e?initials(e):'AT')}</div>
@@ -7347,7 +7366,7 @@ html, body, #app, #mainCol, #content {
                     <div class="org-node dept ${dHit?'is-hit':''}">
                       <small>${t('Department Manager','مدير القسم')} · ${esc(D.name)}</small>
                       ${D.mgr ? `<b data-emp="${D.mgr.id}">${esc(empName(D.mgr))}</b>` : `<b class="org-vacant">${t('Vacant','شاغر')}</b>`}
-                      <div class="org-meta num">${D.employees.length} ${t('employees','موظف')} • ${tList.length} ${t('teams','فرق')}</div>
+                      <div class="org-meta num">${D.employees.length} ${D.employees.length===1?t('employee','موظف'):t('employees','موظفين')} • ${tList.length} ${tList.length===1?t('team','فريق'):t('teams','فرق')}</div>
                       ${(tList.length || D.noTeam) ? `<div><button class="org-toggle-btn" type="button" data-org-col="${esc(D.name)}">${isCol ? t('Show teams','عرض الفرق') : t('Hide teams','إخفاء')}</button></div>` : ''}
                     </div>
                     ${(!isCol && (tList.length || D.noTeam)) ? `<div class="org-teams-grid">
@@ -12402,18 +12421,27 @@ html, body, #app, #mainCol, #content {
     const db = window.__MAXHRM_LIVE_DB__ || {};
     const st = window.__MAXHRM_STATE__ || {};
     const leaves = (Array.isArray(db.leaves) && db.leaves.length) ? db.leaves : (Array.isArray(st.leaves) ? st.leaves : []);
-    const out = [];
+    const byEmp = new Map();
     leaves.forEach(l => {
       const s = String(l.status || '').toLowerCase();
       if (/return|cancel|reject|clos|done|complet/.test(s)) return;
       const ret = l.return_date || l.end_date || l.to_date || l.expected_return || l.ret || '';
       const late = daysSince(ret);
-      if (late !== null && late > 0) {
-        const emp = findMerged(l.emp_id || l.emp || l.emp_no || l.employee_id) || { no: l.emp_no || '', ar: l.emp_name || '', en: l.emp_name || '', status: 'On leave' };
-        out.push({ emp, ret: String(ret).slice(0,10), lateDays: late });
+      if (late === null || late <= 0) return;
+      const emp = findMerged(l.emp_id || l.emp || l.emp_no || l.employee_id);
+      if (!emp) return;
+      const est = String(emp.status || emp.emp_status || '').toLowerCase();
+      // Exclude Inactive / Resigned / Terminated from overdue leave alerts
+      if (/inactive|resign|terminat|exit|left|cancel|غير نشط|مستقيل|مفصول|منتهي/.test(est)) return;
+      const key = String(emp.id || emp.no || emp.emp_no || '').trim();
+      if (!key) return;
+      // Keep only the single latest/most-relevant overdue leave per employee (no duplicates!)
+      const prev = byEmp.get(key);
+      if (!prev || String(ret) > prev.ret) {
+        byEmp.set(key, { emp, ret: String(ret).slice(0,10), lateDays: late });
       }
     });
-    return out.sort((a,b) => b.lateDays - a.lateDays);
+    return Array.from(byEmp.values()).sort((a,b) => b.lateDays - a.lateDays);
   }
 
   function getHousingVacateList(){
@@ -13057,6 +13085,462 @@ html[dir="rtl"] #mxActionFab{right:auto;left:14px}
     scanActionItems,
     openActionCenter,
     closeActionCenter
+  };
+})();
+</script>
+<style id="maxhrmEnterpriseV411CSS">
+/* MaxHRM v4.11 Enterprise Polish: Kill fake KPI bars, fix avatars, compact cards, prevent Org Chart clipping */
+
+/* 1. Remove ALL decorative fake/random KPI progress bars across every screen */
+.kpi .mu-kpi-bar,
+.kpi .mu-bar,
+.kpi .kpi-meter,
+.kpi .kpi-track,
+.kpi .kpi-spark,
+.kpi [class*="meter"],
+.kpi [class*="progress"],
+.kpi [class*="spark"],
+.kpi > div[style*="height:3px"],
+.kpi > div[style*="height: 3px"],
+.kpi > div[style*="height:4px"],
+.kpi > div[style*="height: 4px"],
+.kpi::before {
+  display: none !important;
+  opacity: 0 !important;
+  height: 0 !important;
+}
+.kpi {
+  border-radius: 16px !important;
+  padding: 16px 18px !important;
+  min-height: 82px !important;
+}
+.kpi::after {
+  top: 16px !important;
+  bottom: 16px !important;
+  width: 3px !important;
+}
+
+/* 2. Perfect square non-squishing avatars EVERYWHERE */
+.bed-mini-av,
+.att-card .bed-mini-av,
+.emp-av,
+.av-circle {
+  flex: 0 0 44px !important;
+  width: 44px !important;
+  height: 44px !important;
+  min-width: 44px !important;
+  min-height: 44px !important;
+  aspect-ratio: 1 / 1 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border-radius: 13px !important;
+  overflow: hidden !important;
+}
+
+/* 3. Clean Employees cards: compact top banner so Civil ID & Mobile sit cleanly above the fold */
+.emp-card .emp-cover,
+.emp-card .emp-banner,
+.emp-card .ec-top {
+  height: 52px !important;
+  min-height: 52px !important;
+  padding: 8px 12px !important;
+}
+.emp-card .emp-av-wrap,
+.emp-card .ec-av-wrap {
+  margin-top: -24px !important;
+}
+/* Hide redundant corner dot on employee avatar when status pill already says Active/On leave */
+.emp-card .presence-dot,
+.emp-card .av-dot,
+.emp-card .mx-presence-dot {
+  display: none !important;
+}
+
+/* 4. Attendance cards: remove duplicate full-width bottom status bar */
+.att-card .mx47-emp-status,
+.att-card > .mx47-status-row,
+.att-card .mx47-st-pill {
+  display: none !important;
+}
+
+/* 5. Org Chart: horizontal scroll container with generous padding so NO node is ever clipped */
+.org-wrap, .org-tree, .org-container, .org-canvas {
+  overflow-x: auto !important;
+  padding: 18px 28px 64px !important;
+  -webkit-overflow-scrolling: touch !important;
+}
+.org-node {
+  flex-shrink: 0 !important;
+}
+
+/* 6. Compact unobtrusive Action Center floating button */
+#mxActionFab {
+  bottom: 18px !important;
+  right: 16px !important;
+  padding: 7px 12px !important;
+  font-size: 12px !important;
+  border-radius: 999px !important;
+  opacity: .94;
+}
+@media (max-width: 760px) {
+  #mxActionFab { bottom: 76px !important; right: 12px !important; }
+}
+html[dir="rtl"] #mxActionFab { right: auto !important; left: 16px !important; }
+@media (max-width: 760px) {
+  html[dir="rtl"] #mxActionFab { left: 12px !important; }
+}
+#mxActionFab:hover { opacity: 1; }
+</style>
+<script id="maxhrmEnterpriseV411JS">
+(function(){
+  if (window.__MAXHRM_V411__) return;
+  window.__MAXHRM_V411__ = true;
+
+  // 1) Deduplicate identical Attendance cards on screen (same emp_no + date)
+  function dedupeAttendanceCards(){
+    const grid = document.querySelector('.att-grid');
+    if (!grid) return;
+    const seen = new Set();
+    grid.querySelectorAll('.att-card').forEach(card => {
+      const empId = card.getAttribute('data-emp') || '';
+      const txt = (card.textContent || '').replace(/\s+/g, ' ').trim();
+      const m = txt.match(/#\d+/);
+      const key = (empId || (m ? m[0] : txt.slice(0, 40))).trim();
+      if (!key) return;
+      if (seen.has(key)) {
+        card.remove();
+      } else {
+        seen.add(key);
+      }
+    });
+  }
+
+  // 2) Hide any inline decorative fake bar appended dynamically to .kpi cards
+  function cleanKpiBars(){
+    document.querySelectorAll('.kpi').forEach(kpi => {
+      Array.from(kpi.children).forEach(ch => {
+        if (ch.tagName === 'DIV' && ch.children.length === 0 && !ch.classList.contains('kpi-ico') && (ch.textContent || '').trim() === '') {
+          ch.style.display = 'none';
+        }
+        if (ch.className && /bar|meter|spark|track|fill|prog/i.test(String(ch.className))) {
+          ch.style.display = 'none';
+        }
+      });
+    });
+  }
+
+  // 3) Override scanActionItems to fix inflated count (853 -> real unique actionable items!)
+  if (window.MaxHRMCore && window.MaxHRMCore.scanActionItems) {
+    const _origScan = window.MaxHRMCore.scanActionItems;
+    window.MaxHRMCore.scanActionItems = function(){
+      const raw = _origScan() || [];
+      const isAr = (document.documentElement.lang || '').toLowerCase().startsWith('ar') || document.documentElement.dir === 'rtl';
+      const seen = new Set();
+      const cleaned = [];
+      raw.forEach(item => {
+        // Fix blank Employee/0 days entries produced by old field mapping
+        let name = String(item.name || '').trim();
+        let desc = String(item.desc || '').trim();
+        if (item.cat === 'overdue' && (/^0\s+days overdue/.test(desc) || name === 'Employee' || name === 'موظف')) {
+          return;
+        }
+        const k = `${item.cat}|${item.empId}|${item.title}|${name}`;
+        if (seen.has(k)) return;
+        seen.add(k);
+        cleaned.push(item);
+      });
+      // Re-inject accurate deduplicated overdue leaves using real MaxHRMRules fields
+      try {
+        if (window.MaxHRMRules && window.MaxHRMRules.getLeaveOverdueList) {
+          window.MaxHRMRules.getLeaveOverdueList().forEach(x => {
+            const e = x.emp || {};
+            const nm = isAr ? (e.ar || e.en || '#'+(e.no||'')) : (e.en || e.ar || '#'+(e.no||''));
+            const id = String(e.id || e.no || '').trim();
+            const title = isAr ? 'متأخر عن العودة من الإجازة' : 'Overdue Leave Return';
+            const k = `overdue|${id}|${title}|${nm}`;
+            if (seen.has(k)) return;
+            seen.add(k);
+            cleaned.push({
+              cat: 'overdue',
+              empId: id,
+              name: nm,
+              phone: String(e.phone || e.mobile || '').trim(),
+              title,
+              desc: `${x.lateDays} ${isAr ? 'يوم تأخير' : 'days overdue'} · ${isAr ? 'المتوقع' : 'Due'}: ${x.ret}`
+            });
+          });
+        }
+      } catch(_){}
+      return cleaned;
+    };
+  }
+
+  // Run lightweight cleanup pass periodically (zero extra MutationObserver overhead)
+  function tick(){
+    try { cleanKpiBars(); dedupeAttendanceCards(); } catch(_){}
+  }
+  setTimeout(tick, 400);
+  setInterval(tick, 900);
+})();
+</script>
+<style id="maxhrmRbacV412CSS">
+.mx-rbac-denied{max-width:560px;margin:48px auto;padding:28px 24px;border-radius:20px;border:1px solid var(--line,#e2e8f0);background:var(--card,#fff);color:var(--ink,#0f172a);text-align:center;box-shadow:0 16px 40px rgba(15,23,42,.12)}
+.mx-rbac-denied h3{margin:10px 0 8px;font-size:19px;font-weight:800}
+.mx-rbac-denied p{margin:0 0 12px;font-size:13.5px;opacity:.8;line-height:1.55}
+.mx-rbac-pill{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:999px;font-size:12px;font-weight:700;background:rgba(220,38,38,.12);color:#dc2626;border:1px solid rgba(220,38,38,.25)}
+.mx-rbac-who{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:10px}
+.mx-rbac-who span{font-size:11.5px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--surface-2,rgba(148,163,184,.16));color:var(--ink,#0f172a)}
+body.mx-no-salary [data-report-salary],
+body.mx-no-salary .pay-val-secret { display:none !important; }
+body.mx-gonly .print-btn,
+body.mx-gonly #addEmpDemo { display:none !important; }
+.mx-pay-badge-zero{display:inline-block;padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:700;background:rgba(217,119,6,.14);color:#b45309;margin-inline-start:6px}
+</style>
+<script id="maxhrmRbacV412JS">
+(function(){
+  if (window.__MAXHRM_RBAC_V412__) return;
+  window.__MAXHRM_RBAC_V412__ = true;
+
+  // Exact 12-role matrix from HRMgr (ROLE_ORDER + const ROLES + const MORE + P flags)
+  const ROLE_ORDER = ['owner','admin','div','tl','hr','pay','att','plan','gate','petty','accom','emp'];
+  const ROLE_LABELS = {
+    owner: { en:'Owner', ar:'المالك (تحكم كامل)' },
+    admin: { en:'Admin · Project Manager', ar:'مدير مشروع (بدون رواتب)' },
+    div:   { en:'Admin · Division Manager', ar:'مدير إدارة (بدون رواتب)' },
+    tl:    { en:'Team Leader', ar:'قائد فريق' },
+    hr:    { en:'HR Officer', ar:'موارد بشرية (بدون رواتب)' },
+    pay:   { en:'Payroll Officer', ar:'مسؤول الرواتب' },
+    att:   { en:'Attendance Officer', ar:'مسؤول الحضور والبصمة' },
+    plan:  { en:'Planning Officer', ar:'التخطيط (عرض فقط)' },
+    gate:  { en:'Gate Passes Officer', ar:'مسؤول تصاريح البوابة' },
+    petty: { en:'Petty Cash Manager', ar:'مسؤول العهد' },
+    accom: { en:'Accommodation Officer', ar:'مسؤول السكن والأسطول' },
+    emp:   { en:'Employee', ar:'موظف (بياناته فقط)' }
+  };
+
+  // Exact HRMgr screen access matrix (mapped to MaxHRM 19 screen IDs)
+  const SCREEN_ACCESS = {
+    home:        ROLE_ORDER,
+    analytics:   ['owner','admin','div','pay','plan'],
+    reports:     ['owner','admin','div','tl','pay','plan','petty'],
+    employees:   ['owner','admin','div','tl','hr','pay','att','plan','gate','petty','accom','emp'],
+    org:         ['owner','admin','div','tl','hr','plan'],
+    attendance:  ['owner','att'],
+    leaves:      ['owner','admin','div','tl','hr','emp'],
+    appraisals:  ['owner','admin','div','tl','hr'],
+    expiries:    ['owner','admin','div','hr','gate','accom'],
+    gate:        ['owner','gate'],
+    housing:     ['owner','admin','div','accom'],
+    fleet:       ['owner','admin','div','accom'],
+    custody:     ['owner','petty'],
+    eos:         ['owner','pay','hr'],
+    tasks:       ['owner','admin','div','tl','hr','att','plan','emp'],
+    payroll:     ['owner','pay'],
+    timeperm:    ['owner','att','admin','div','tl'],
+    audit:       ['owner'],
+    permissions: ['owner']
+  };
+
+  function isAr(){ return (document.documentElement.lang || '').toLowerCase().startsWith('ar') || document.documentElement.dir === 'rtl'; }
+  function tr(en, ar){ return isAr() ? ar : en; }
+
+  function getActiveProfile(){
+    try {
+      const raw = localStorage.getItem('maxhrm_sb_session_v1');
+      if (!raw) return null;
+      const sess = JSON.parse(raw);
+      const uid = sess?.user?.id || '';
+      const email = String(sess?.user?.email || '').toLowerCase();
+      const db = window.__MAXHRM_LIVE_DB__ || {};
+      const profiles = Array.isArray(db.profiles) ? db.profiles : [];
+      let me = profiles.find(p => (uid && p.id === uid) || (email && String(p.email || '').toLowerCase() === email)) || null;
+      return me;
+    } catch(_){ return null; }
+  }
+
+  // Resolve exact HRMgr role key from profiles row flags (matches HRMgr P object logic)
+  function resolveRoleKey(me){
+    if (!me) return 'owner'; // Wait for profile load / local preview fallback handled below
+    const r = String(me.role || '').toLowerCase().trim();
+    if (r === 'owner' || r === 'superadmin') return 'owner';
+    if (r === 'div' || r === 'division') return 'div';
+    if (r === 'admin' || r === 'pm' || r === 'project_manager') return 'admin';
+    if (r === 'supervisor' || r === 'tl' || r === 'team_leader') return 'tl';
+    if (r === 'gate' || (me.can_permits && !me.can_hr && !me.can_payroll && !me.can_attendance && r !== 'admin')) return 'gate';
+    if (r === 'pay' || r === 'payroll' || (me.can_payroll && !me.can_edit && !me.can_approve_leave)) return 'pay';
+    if (r === 'hr' || (me.can_hr && !me.can_payroll)) return 'hr';
+    if (r === 'att' || r === 'attendance' || me.can_attendance) return 'att';
+    if (r === 'plan' || r === 'planning' || me.can_planning) return 'plan';
+    if (r === 'petty' || r === 'custody') return 'petty';
+    if (r === 'accom' || r === 'housing' || me.can_housing || me.can_fleet) return 'accom';
+    if (r === 'emp' || r === 'employee') return 'emp';
+    return 'emp'; // Fail-closed to least privilege for unknown roles
+  }
+
+  function getPermissions(){
+    const me = getActiveProfile();
+    const role = me ? resolveRoleKey(me) : null;
+    // If no live session profile is loaded yet, keep UI non-destructive for Owner preview;
+    // as soon as a real profile loads, enforce strict HRMgr rules!
+    const effRole = role || 'owner';
+    const has = (flag) => !!(me && me[flag]);
+    const isOwner = effRole === 'owner';
+    return {
+      loaded: !!me,
+      role: effRole,
+      profile: me,
+      owner: isOwner,
+      admin: effRole === 'admin' || effRole === 'div',
+      payroll: isOwner || effRole === 'pay' || has('can_payroll'),
+      payslip: isOwner || effRole === 'pay' || has('can_payslip'),
+      att: isOwner || effRole === 'att' || has('can_attendance'),
+      gate: isOwner || effRole === 'gate' || has('can_permits'),
+      accom: isOwner || effRole === 'admin' || effRole === 'div' || effRole === 'accom' || has('can_housing'),
+      fleet: isOwner || effRole === 'admin' || effRole === 'div' || effRole === 'accom' || has('can_fleet'),
+      petty: isOwner || effRole === 'petty',
+      hrEdit: isOwner || effRole === 'hr' || has('can_hr') || has('can_edit'),
+      approveLeave: isOwner || effRole === 'admin' || effRole === 'div' || effRole === 'tl' || has('can_approve_leave'),
+      gonly: effRole === 'gate' && !isOwner
+    };
+  }
+
+  function canAccessScreen(screenId){
+    const P = getPermissions();
+    if (P.owner) return true;
+    const allow = SCREEN_ACCESS[screenId];
+    if (!allow) return P.owner;
+    if (allow.includes(P.role)) return true;
+    // Honor granular HRMgr boolean flags from profiles table
+    if (screenId === 'payroll' && P.payroll) return true;
+    if (screenId === 'attendance' && P.att) return true;
+    if (screenId === 'gate' && P.gate) return true;
+    if (screenId === 'housing' && P.accom) return true;
+    if (screenId === 'fleet' && P.fleet) return true;
+    if (screenId === 'custody' && P.petty) return true;
+    return false;
+  }
+
+  // Enforce nav hiding + body classes (mx-no-salary, mx-gonly)
+  function applyRbacShell(){
+    const P = getPermissions();
+    document.body.classList.toggle('mx-no-salary', !P.payroll);
+    document.body.classList.toggle('mx-gonly', P.gonly);
+
+    // Hide unauthorized nav items in sidebar / bottom nav
+    document.querySelectorAll('[data-go]').forEach(el => {
+      const target = el.getAttribute('data-go');
+      if (!target || !SCREEN_ACCESS[target]) return;
+      const allowed = canAccessScreen(target);
+      el.style.display = allowed ? '' : 'none';
+    });
+
+    // If user is currently on a restricted screen, replace content with Access Restricted notice
+    const activeNav = document.querySelector('.nav-item.active[data-go], nav [data-go].on, nav [data-go].active');
+    const activeScreen = activeNav ? activeNav.getAttribute('data-go') : '';
+    const content = document.getElementById('content');
+    if (content && activeScreen && !canAccessScreen(activeScreen)) {
+      const allowedRoles = (SCREEN_ACCESS[activeScreen] || ['owner']).map(k => tr(ROLE_LABELS[k]?.en || k, ROLE_LABELS[k]?.ar || k));
+      const myRoleLbl = tr(ROLE_LABELS[P.role]?.en || P.role, ROLE_LABELS[P.role]?.ar || P.role);
+      content.innerHTML = `
+        <div class="mx-rbac-denied">
+          <span class="mx-rbac-pill">🔒 ${tr('Restricted Screen','شاشة مقيّدة بالصلاحية')}</span>
+          <h3>${tr('Access Restricted by HRMgr Role Rules','الوصول مقيد وفق قواعد صلاحيات HRMgr')}</h3>
+          <p>${tr('Your current role','دورك الحالي')}: <b>${myRoleLbl}</b>.<br>${tr('This screen is restricted to:','هذه الشاشة مسموحة فقط لـ:')}</p>
+          <div class="mx-rbac-who">${allowedRoles.map(r => `<span>${r}</span>`).join('')}</div>
+        </div>`;
+    }
+  }
+
+  // Client-side Payroll Filters + live recalculation of table/cards + accurate Average
+  function wirePayrollFilters(){
+    const qEl = document.getElementById('mxPayQ');
+    const dEl = document.getElementById('mxPayDept');
+    const sEl = document.getElementById('mxPaySt');
+    const oEl = document.getElementById('mxPaySort');
+    if (!qEl || qEl.dataset.mxWired === '1') return;
+    qEl.dataset.mxWired = '1';
+
+    const cards = Array.from(document.querySelectorAll('.pay-grid .pay-card'));
+    const rows = Array.from(document.querySelectorAll('.twrap tbody tr'));
+    const depts = new Set();
+
+    // Extract metadata once from DOM nodes
+    const items = cards.length ? cards : rows;
+    items.forEach(el => {
+      const txt = (el.textContent || '').replace(/\s+/g, ' ').trim();
+      const deptMatch = txt.match(/([A-Z0-9]{2,}\s*\/\s*[A-Z0-9]+)/);
+      if (deptMatch) depts.add(deptMatch[1].trim());
+      const salMatch = txt.match(/([\d,]+\.\d{3})/);
+      el.dataset.mxSal = salMatch ? String(parseFloat(salMatch[1].replace(/,/g,''))) : '0';
+      if (parseFloat(el.dataset.mxSal) === 0 && !el.querySelector('.mx-pay-badge-zero')) {
+        const salEl = el.querySelector('.num');
+        if (salEl && cards.length) {
+          const b = document.createElement('span');
+          b.className = 'mx-pay-badge-zero';
+          b.textContent = tr('No salary', 'بدون راتب');
+          salEl.appendChild(b);
+        }
+      }
+    });
+
+    // Populate departments dropdown
+    Array.from(depts).sort().forEach(d => {
+      const opt = document.createElement('option');
+      opt.value = d; opt.textContent = d;
+      dEl.appendChild(opt);
+    });
+
+    function apply(){
+      const q = qEl.value.trim().toLowerCase();
+      const dp = dEl.value;
+      const st = sEl.value;
+      const sr = oEl.value;
+      const parent = items[0]?.parentElement;
+      if (!parent) return;
+
+      const sorted = items.slice().sort((a,b) => {
+        const sa = parseFloat(a.dataset.mxSal || '0'), sb = parseFloat(b.dataset.mxSal || '0');
+        if (sr === 'hi') return sb - sa;
+        if (sr === 'lo') return sa - sb;
+        if (sr === 'az') return (a.textContent || '').localeCompare(b.textContent || '');
+        return 0;
+      });
+      if (sr !== 'default') sorted.forEach(el => parent.appendChild(el));
+
+      sorted.forEach(el => {
+        const txt = (el.textContent || '').toLowerCase();
+        const sal = parseFloat(el.dataset.mxSal || '0');
+        let ok = true;
+        if (q && !txt.includes(q)) ok = false;
+        if (dp !== 'all' && !txt.includes(dp.toLowerCase())) ok = false;
+        if (st === 'zero' && sal !== 0) ok = false;
+        if (st === 'paid' && sal <= 0) ok = false;
+        if (st === 'Active' && !/active|نشط/.test(txt)) ok = false;
+        if (st === 'On leave' && !/on leave|في إجازة/.test(txt)) ok = false;
+        if (st === 'Inactive' && !/inactive|resign|terminat|غير نشط|مستقيل|منتهي/.test(txt)) ok = false;
+        el.style.display = ok ? '' : 'none';
+      });
+    }
+
+    [qEl, dEl, sEl, oEl].forEach(el => el.addEventListener('input', apply));
+    [dEl, sEl, oEl].forEach(el => el.addEventListener('change', apply));
+  }
+
+  // Run lightweight periodic sync (zero extra MutationObserver overhead)
+  function tick(){
+    try { applyRbacShell(); wirePayrollFilters(); } catch(_){}
+  }
+  setTimeout(tick, 450);
+  setInterval(tick, 900);
+
+  window.MaxHRMRBAC = {
+    ROLE_ORDER,
+    ROLE_LABELS,
+    SCREEN_ACCESS,
+    getPermissions,
+    canAccessScreen,
+    applyRbacShell
   };
 })();
 </script>
