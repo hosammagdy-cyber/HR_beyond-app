@@ -1,0 +1,12 @@
+{
+  "name": "MaxHRM Operations",
+  "short_name": "HxM",
+  "description": "HR & Project Operations Command Center",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#4338ca",
+  "orientation": "portrait-primary",
+  "lang": "en",
+  "dir": "ltr"
+}
